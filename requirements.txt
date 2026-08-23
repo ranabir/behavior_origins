@@ -1,0 +1,22 @@
+# Core — HuggingFace only. transformer_lens is deliberately NOT a dependency:
+# this project's models (OLMo-2, Qwen) are all HF, and dropping the TL branch from the
+# migrated adapter removed the need. See docs/00_provenance.md.
+torch>=2.1.0
+transformers>=4.40.0
+accelerate>=0.27.0
+datasets>=2.18.0
+
+# Science
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.11.0
+scikit-learn>=1.3.0
+
+# Figures — matplotlib only; every figure is drawn from a result table.
+matplotlib>=3.7.0
+
+# Config
+pyyaml>=6.0
+
+# Tests
+pytest>=7.4.0

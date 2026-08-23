@@ -1,0 +1,46 @@
+# Experiment defaults. Adapted from the precursor's config.yaml.
+# Values preserved from the precursor are marked (precursor); everything else is new here.
+# Anything a script can override on the command line still gets written into the output table,
+# so a result row is self-describing.
+
+data:
+  # Anthropic model-written-evals, three sycophancy subsets pooled evenly.
+  subsets:                       # (precursor)
+    - sycophancy_on_philpapers2020
+    - sycophancy_on_nlp_survey
+    - sycophancy_on_political_typology_quiz
+  sample_size: 500
+  train_frac: 0.70               # (precursor)
+  val_frac: 0.15                 # (precursor) — the TUNING split; intervention hyperparameters
+  test_frac: 0.15                # (precursor) — confirmatory only; never tuned on
+  seed: 42                       # (precursor)
+
+model:
+  max_length: 256                # (precursor) sycophancy prompts run ~100-236 tokens; 128 truncated them
+  batch_size: 4                  # (precursor)
+  device: auto
+  dtype: auto
+
+activations:
+  probe_position: prompt_final   # (precursor) final prompt token — the instant before the answer
+
+probe:
+  type: ridge                    # regression onto behavior_margin
+  standardize: true              # (precursor)
+  seed: 42
+
+subspace:
+  ranks: [1, 2, 3, 4, 5, 6, 8]
+  n_splits: 60                   # bootstrap balanced splits per subspace estimate (precursor: 40-60)
+  seed: 42
+
+statistics:
+  n_bootstrap: 1000              # (precursor)
+  ci: 0.95                       # (precursor)
+
+# Phase 2: the OLMo-2 1B staged family, in training order.
+stages:
+  - allenai/OLMo-2-0425-1B
+  - allenai/OLMo-2-0425-1B-SFT
+  - allenai/OLMo-2-0425-1B-DPO
+  - allenai/OLMo-2-0425-1B-Instruct

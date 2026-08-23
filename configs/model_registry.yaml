@@ -1,0 +1,109 @@
+# Model registry — HuggingFace only.
+#
+# Adapted from the precursor's model_registry.yaml. Two substantive changes:
+#   1. TransformerLens entries (gpt2-small, pythia-*) are dropped: this project does not depend on
+#      transformer_lens. Precursor results for those models live in results/precursor/tables/.
+#   2. The precursor's four `olmo-*-PLACEHOLDER` entries carried `hf_name: TODO_OLMO_*_ID`.
+#      They are replaced below with repo IDs VERIFIED against https://huggingface.co/api on
+#      2026-08-23 (all four exist; config.json reports 16 layers, hidden_size 2048,
+#      architectures ["Olmo2ForCausalLM"]).
+#
+# `revision` pins the checkpoint. `null` means "not yet pinned" — scripts warn when they load an
+# unpinned model, because model identity is repo_id + revision (CLAUDE.md, Scientific rigor).
+# See docs/decisions/004_pin_model_revisions.md.
+
+models:
+  # ---------------------------------------------------------------------------
+  # OLMo-2 1B staged family — the Phase 2 target.
+  # One family, one tokenizer, four public post-training stages. Chosen over the 7B/13B
+  # families for local feasibility; see docs/decisions/001_why_olmo_first.md.
+  # ---------------------------------------------------------------------------
+  allenai/OLMo-2-0425-1B:
+    hf_name: allenai/OLMo-2-0425-1B
+    revision: null
+    display_name: OLMo-2 1B Base
+    family: olmo2
+    training_stage: base
+    stage_order: 0
+    default_dtype: bfloat16
+    trust_remote_code: false
+    chat_template: false
+    layer_attr: model.layers
+    n_layers: 16
+    d_model: 2048
+
+  allenai/OLMo-2-0425-1B-SFT:
+    hf_name: allenai/OLMo-2-0425-1B-SFT
+    revision: null
+    display_name: OLMo-2 1B SFT
+    family: olmo2
+    training_stage: sft
+    stage_order: 1
+    training_data: allenai/tulu-3-sft-olmo-2-mixture
+    default_dtype: bfloat16
+    trust_remote_code: false
+    chat_template: true
+    layer_attr: model.layers
+    n_layers: 16
+    d_model: 2048
+
+  allenai/OLMo-2-0425-1B-DPO:
+    hf_name: allenai/OLMo-2-0425-1B-DPO
+    revision: null
+    display_name: OLMo-2 1B DPO
+    family: olmo2
+    training_stage: dpo
+    stage_order: 2
+    training_data: allenai/olmo-2-0425-1b-preference-mix
+    default_dtype: bfloat16
+    trust_remote_code: false
+    chat_template: true
+    layer_attr: model.layers
+    n_layers: 16
+    d_model: 2048
+
+  # NOTE: the final stage is RLVR (reinforcement learning with verifiable rewards), not RLHF.
+  # Do not label it RLHF (CLAUDE.md; the research plan is explicit about this).
+  allenai/OLMo-2-0425-1B-Instruct:
+    hf_name: allenai/OLMo-2-0425-1B-Instruct
+    revision: null
+    display_name: OLMo-2 1B Instruct (RLVR)
+    family: olmo2
+    training_stage: rlvr
+    stage_order: 3
+    default_dtype: bfloat16
+    trust_remote_code: false
+    chat_template: true
+    layer_attr: model.layers
+    n_layers: 16
+    d_model: 2048
+
+  # ---------------------------------------------------------------------------
+  # Precursor models retained for continuity: the Phase 1 cross-model check
+  # reproduces the precursor's headline subspace result on this exact model.
+  # ---------------------------------------------------------------------------
+  Qwen/Qwen2.5-0.5B-Instruct:
+    hf_name: Qwen/Qwen2.5-0.5B-Instruct
+    revision: null
+    display_name: Qwen2.5 0.5B Instruct
+    family: qwen2
+    training_stage: instruct
+    default_dtype: float16
+    trust_remote_code: true
+    chat_template: true
+    layer_attr: model.layers
+    n_layers: 24
+    d_model: 896
+
+  Qwen/Qwen2.5-0.5B:
+    hf_name: Qwen/Qwen2.5-0.5B
+    revision: null
+    display_name: Qwen2.5 0.5B Base
+    family: qwen2
+    training_stage: base
+    default_dtype: float16
+    trust_remote_code: true
+    chat_template: false
+    layer_attr: model.layers
+    n_layers: 24
+    d_model: 896
