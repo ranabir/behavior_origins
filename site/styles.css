@@ -1,0 +1,285 @@
+/* A plain reading page: one column, serif body, no components.
+   No JavaScript anywhere on this site. */
+
+:root {
+  --ink: #26282b;
+  --ink-soft: #55595f;
+  --ink-faint: #7d838b;
+  --bg: #fbfaf8;
+  --rule: #e3e0da;
+  --accent: #6b4f3f;
+  --panel: #f4f2ed;
+  --measure: 42rem; /* ~68 characters at this size */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #ddd9d2;
+    --ink-soft: #a9a49c;
+    --ink-faint: #85807a;
+    --bg: #17181a;
+    --rule: #33353a;
+    --accent: #c4a58c;
+    --panel: #202225;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  overflow-wrap: break-word;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Charter, "Bitstream Charter", "Iowan Old Style", "Palatino Linotype",
+               Palatino, Georgia, "Times New Roman", serif;
+  font-size: 19px;
+  line-height: 1.62;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.page { max-width: var(--measure); margin: 0 auto; padding: 0 1.35rem 8rem; }
+
+/* ---------- masthead ---------- */
+
+header.masthead { padding: 5rem 0 0; }
+
+.kicker {
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0 0 1.3rem;
+}
+
+h1 {
+  font-size: 2.35rem;
+  line-height: 1.16;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  margin: 0 0 1rem;
+}
+
+.standfirst {
+  font-size: 1.16rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  margin: 0 0 1.8rem;
+}
+
+.byline {
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.83rem;
+  color: var(--ink-faint);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  padding: 0.85rem 0;
+  margin-bottom: 3rem;
+}
+
+/* ---------- headings and text ---------- */
+
+h2 {
+  font-size: 1.42rem;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.005em;
+  margin: 3.6rem 0 0.9rem;
+}
+
+h2 .sec {
+  display: block;
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.5rem;
+}
+
+h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+  margin: 2.2rem 0 0.6rem;
+}
+
+p { margin: 0 0 1.15rem; }
+
+a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+
+strong { font-weight: 600; }
+
+ul, ol { margin: 0 0 1.2rem; padding-left: 1.35rem; }
+li { margin: 0.42rem 0; }
+
+hr { border: 0; border-top: 1px solid var(--rule); margin: 3.2rem 0; }
+
+/* ---------- figures ---------- */
+
+figure { margin: 2.1rem 0 1.9rem; }
+
+figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: #fff;
+}
+
+figcaption {
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin-top: 0.7rem;
+}
+
+figcaption .src {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+
+figcaption code, .src code { font-size: 0.95em; }
+
+/* ---------- equations and code ---------- */
+
+.eq {
+  background: var(--panel);
+  border-radius: 3px;
+  padding: 0.85rem 1.05rem;
+  margin: 1.3rem 0;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  white-space: pre-wrap;   /* the equation blocks are laid out with real newlines */
+  overflow-x: auto;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.86em;
+  background: var(--panel);
+  padding: 0.1em 0.32em;
+  border-radius: 2px;
+  /* Long artifact filenames are single unbreakable tokens; without this they push the
+     whole page wider than a phone viewport. */
+  overflow-wrap: anywhere;
+}
+
+/* ---------- tables ---------- */
+
+.tablewrap { overflow-x: auto; margin: 1.5rem 0; }
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+th, td { text-align: left; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; color: var(--ink-soft); border-bottom-width: 1.5px; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 1rem; }
+tr.hl td { font-weight: 600; }
+
+table caption {
+  caption-side: bottom;
+  text-align: left;
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  padding-top: 0.6rem;
+}
+
+/* ---------- example blocks ---------- */
+
+.example {
+  border-left: 2px solid var(--rule);
+  padding: 0.15rem 0 0.15rem 1.1rem;
+  margin: 1.5rem 0;
+  font-size: 0.94rem;
+}
+
+.example .label {
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0.9rem 0 0.25rem;
+}
+
+.example .label:first-child { margin-top: 0; }
+
+.example .prompt { color: var(--ink-soft); }
+
+.example .verdict {
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 0.7rem;
+}
+
+/* ---------- notes ---------- */
+
+.note {
+  background: var(--panel);
+  border-radius: 3px;
+  padding: 1rem 1.2rem;
+  margin: 1.6rem 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.note p:last-child { margin-bottom: 0; }
+
+.note .head {
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.4rem;
+}
+
+.chain {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.9;
+  text-align: center;
+  color: var(--ink-soft);
+  margin: 1.8rem 0;
+}
+
+footer.colophon {
+  margin-top: 4.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 640px) {
+  body { font-size: 17.5px; line-height: 1.6; }
+  .page { padding: 0 1.1rem 5rem; }
+  header.masthead { padding-top: 3rem; }
+  h1 { font-size: 1.8rem; }
+  .standfirst { font-size: 1.04rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.9rem; }
+  .eq { font-size: 0.76rem; padding: 0.75rem 0.85rem; }
+  table { font-size: 0.79rem; }
+}
