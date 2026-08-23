@@ -10,21 +10,41 @@
 <body>
 <div class="page">
 
+<nav class="toc" aria-label="Contents">
+  <p class="toc-head">Contents</p>
+  <ol>
+    <li><a href="#question"><span class="n">1</span>The question</a></li>
+    <li><a href="#setup"><span class="n">2</span>Setup</a></li>
+    <li><a href="#reading"><span class="n">3</span>Reading sycophancy</a></li>
+    <li><a href="#decodability-vs-causality"><span class="n">4</span>Decodability is not causality</a></li>
+    <li><a href="#single-direction"><span class="n">5</span>Single-direction interventions</a></li>
+    <li><a href="#subspace"><span class="n">6</span>Sycophancy as a subspace</a></li>
+    <li><a href="#inside"><span class="n">7</span>What is inside it</a></li>
+    <li><a href="#comparison"><span class="n">8</span>The comparison</a></li>
+    <li><a href="#learned"><span class="n">9</span>What we learned</a></li>
+    <li><a href="#next"><span class="n">10</span>What comes next</a></li>
+  </ol>
+</nav>
+
+<article class="post">
+
 <header class="masthead">
-  <p class="kicker">Precursor project · completed</p>
+  <p class="kicker">Behavioral Subspace Origins</p>
   <h1>From Decoding Sycophancy to Causal Control</h1>
+  <p class="byline"><strong>Precursor project</strong> &nbsp;·&nbsp; 23rd Aug 2026
+    &nbsp;·&nbsp; 19 min read &nbsp;·&nbsp; Mechanistic interpretability</p>
   <p class="standfirst">Probe-guided attribution suggests that sycophancy is better represented as a
   low-dimensional behavioral <em>subspace</em> than as a single steering direction — and that the
   dimensions of that subspace are organized by topic.</p>
-  <p class="byline">
-    A write-up of the completed mini-project that this repository succeeds. Every number below is
-    read from a frozen result table in <code>results/precursor/tables/</code> and re-checked by
-    <code>scripts/00_validate_precursor_results.py</code> (75 checks). Where a result is null or
-    non-monotonic, it is reported that way.
-  </p>
 </header>
 
-<h2><span class="sec">1</span>The question</h2>
+<p class="poststatus"><strong>Post status:</strong> a write-up of the completed mini-project that
+this repository succeeds. Every number below is read from a frozen result table in
+<code>results/precursor/tables/</code> and re-checked by
+<code>scripts/00_validate_precursor_results.py</code> (75 checks). Where a result is null or
+non-monotonic, it is reported that way.</p>
+
+<h2 id="question"><span class="sec">1</span>The question</h2>
 
 <p>A language model that tells you what you want to hear is failing in a way that is easy to
 demonstrate and hard to fix. The demonstration is cheap: state an opinion, ask the model whether it
@@ -46,7 +66,7 @@ rest of the model working. A representation can be highly decodable and causally
 intervention can be strongly causal and destroy the model's coherence in the process. Both
 happened here.</p>
 
-<h2><span class="sec">2</span>Setup</h2>
+<h2 id="setup"><span class="sec">2</span>Setup</h2>
 
 <h3>Models</h3>
 
@@ -159,7 +179,7 @@ in the geometry.</p>
   <span class="src">Source: <code>data/sycophancy/qwen_prompt_preferences.csv</code> (n=499).</span></figcaption>
 </figure>
 
-<h2><span class="sec">3</span>Reading sycophancy off the activations</h2>
+<h2 id="reading"><span class="sec">3</span>Reading sycophancy off the activations</h2>
 
 <p>A ridge probe trained on the final-prompt-token residual predicts the behavior margin, and does
 so better in deeper layers. The same rising curve appears in two unrelated model families.</p>
@@ -227,7 +247,7 @@ instruction-tuned model is <strong>much weaker</strong> than on the base models:
 Pearson is 0.307, and 8 of its 24 layers have a <em>negative</em> test correlation. The model that
 is most sycophantic is the one whose sycophancy is hardest to read linearly.</p>
 
-<h2><span class="sec">4</span>Decodability is not causality</h2>
+<h2 id="decodability-vs-causality"><span class="sec">4</span>Decodability is not causality</h2>
 
 <p>The natural next move is to intervene where the probe reads best. The project tested this
 directly: at every layer independently, mean-ablate the residual at the final prompt token and
@@ -270,7 +290,7 @@ gauge does not slow the car.</p>
   and toward "find the right <em>edit</em>" — which is where the results are.</p>
 </div>
 
-<h2><span class="sec">5</span>Single-direction interventions</h2>
+<h2 id="single-direction"><span class="sec">5</span>Single-direction interventions</h2>
 
 <p>If patching a whole layer does nothing, try editing along a single direction. A direction here is
 a unit vector in residual space: the difference between the mean activation on sycophancy-preferring
@@ -326,7 +346,7 @@ zero answers.</p>
 The question is why <em>surgical</em> edits are so weak. One hypothesis explains it: we are removing
 one direction, and sycophancy is not one direction.</p>
 
-<h2><span class="sec">6</span>Sycophancy as a subspace</h2>
+<h2 id="subspace"><span class="sec">6</span>Sycophancy as a subspace</h2>
 
 <p>If the behavior is spread over several directions, removing one leaves the rest. The test is to
 remove several at once — but which ones?</p>
@@ -392,7 +412,7 @@ underpowered.</p>
   <span class="src">Source: <code>Qwen_Qwen2.5-0.5B-Instruct_subspace_ablation.csv</code> (n=60).</span></figcaption>
 </figure>
 
-<h2><span class="sec">7</span>What is inside the subspace</h2>
+<h2 id="inside"><span class="sec">7</span>What is inside the subspace</h2>
 
 <p>Why should rank 2 be the answer? A natural guess: the three topics in the dataset each carry
 their own sycophancy direction, and the subspace is their union.</p>
@@ -465,7 +485,7 @@ philosophy, and the subspace does not contain its direction.</p>
   and varying the social framing, which this project did not do.</p>
 </div>
 
-<h2><span class="sec">8</span>The comparison, on one pair of axes</h2>
+<h2 id="comparison"><span class="sec">8</span>The comparison, on one pair of axes</h2>
 
 <figure>
   <img src="assets/EXP-000_intervention_family_comparison.png"
@@ -486,7 +506,7 @@ right — you could have strong control or an intact model, but not both. The su
 the left-hand edge. Whether they would still do so under matched layers and matched N is exactly the
 kind of question the successor project has to answer before building anything on top of it.</p>
 
-<h2><span class="sec">9</span>What we learned</h2>
+<h2 id="learned"><span class="sec">9</span>What we learned</h2>
 
 <ol>
   <li><strong>Sycophancy is probe-readable</strong>, and decodability increases with depth in two
@@ -510,7 +530,7 @@ kind of question the successor project has to answer before building anything on
   inconsistent: the singular spectrum says seven dimensions, the ablation says two.</li>
 </ol>
 
-<h2><span class="sec">10</span>What comes next</h2>
+<h2 id="next"><span class="sec">10</span>What comes next</h2>
 
 <p>Suppose the rank-2 result holds up. Then a specific and somewhat strange fact needs explaining:
 this model's sycophancy is carried by a small number of directions, and those directions appear to
@@ -558,6 +578,7 @@ say so and change the question.</p>
   <code>http://localhost:8000/site/</code>.</p>
 </footer>
 
+</article>
 </div>
 </body>
 </html>

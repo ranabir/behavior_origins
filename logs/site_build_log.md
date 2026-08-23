@@ -82,3 +82,62 @@ after use.
 - Safari and Firefox (rendering verified in Chrome only). The page uses no modern-only CSS beyond
   `prefers-color-scheme` and `overflow-wrap`, both broadly supported.
 - Print stylesheet — none written, and none required.
+
+---
+
+## 2026-08-23 (later) — restyled toward the LessWrong reading experience
+
+**Request:** make the page read more like a LessWrong post.
+
+**Method.** The previous styling was written from a general impression of the LessWrong reading
+experience. This pass measured the real thing instead: `lesswrong.com` returns 403 to `curl`, so a
+post page was rendered in headless Chrome and the values were sampled from the pixels.
+
+| Property | Measured on a rendered LW post | Adopted here |
+|---|---|---|
+| Text column width | ~686 px at a 1440 px viewport | `--measure: 682px` |
+| Body text colour | `#201f1e` | `--ink: #201f1e` |
+| Byline grey | `#787878` | `--ink-faint: #787878` |
+| Body link colour | green, no underline | `--link: #5f9b65`, underline on hover only |
+| Background | warm near-white | `--bg: #fefefc` |
+| Body font | Warnock Pro (proprietary), falling back to Palatino | Palatino → Book Antiqua → Georgia stack |
+| Body size / leading | ~20 px, ~1.5 | 20 px / 1.55 |
+| Title | large serif, medium weight, tight leading, left-aligned | 3rem / 1.13 / 500 |
+| Contents | sticky rail of tick-marked links in the left margin | reproduced with `position: sticky` |
+| Byline format | `by Author · date · forum` in small grey sans | `Precursor project · date · read time · field` |
+| Opening note | italic "Post Status:" paragraph before the body | `.poststatus` |
+
+**On not copying anything.** No LessWrong asset, logo, wordmark, colour token file or font file was
+downloaded or embedded. Warnock Pro is proprietary and is *not* shipped: the CSS names it in a font
+stack and falls through to fonts the reader already has, which is what LessWrong itself does. What
+was taken is layout and typographic proportion, measured from a screenshot.
+
+**Structural changes to `index.html`**
+- Every `<h2>` gained a stable `id`; body wrapped in `<article class="post">`.
+- A `<nav class="toc">` was added with ten anchors. **It uses `position: sticky` and no
+  JavaScript** — the page still has zero `<script>` tags. Active-section highlighting was
+  considered and rejected because it would have required JS.
+- The masthead was reordered to the LW sequence: kicker → title → byline metadata → standfirst,
+  with the provenance paragraph moved out of the byline into an italic post-status note.
+
+### Validation (re-run in full)
+
+| # | Check | Result |
+|---|---|---|
+| 1 | All images resolve | **10/10**, 0 missing |
+| 2 | All images have `alt` | pass |
+| 3 | ToC anchors resolve | **10/10** map to an existing `<h2 id>` |
+| 4 | JavaScript | **0 `<script>` tags** |
+| 5 | No horizontal page overflow | measured in-page at **320 / 390 / 414 / 768 / 1024 / 1080 / 1280 / 1440 / 1920 px** — `scrollWidth == clientWidth` at every width |
+| 6 | ToC breakpoint behaves | hidden ≤1080 px, shown ≥1280 px |
+| 7 | Light and dark rendering | both checked; light forced via `--blink-settings=preferredColorScheme=1` |
+| 8 | Narrow reading view | checked at a true 390 px viewport (iframe inside a wider window, per the note above) |
+| 9 | Precursor numbers unchanged | `00_validate_precursor_results.py` still **75/75** |
+
+**Defect found and fixed:** the two-digit section number "10" collided with its label in the
+contents rail (`min-width: 1.15em` was sized for one digit). Fixed with `min-width: 1.6em` plus
+tabular numerals.
+
+**Known and accepted:** at 320 px the widest table exceeds its container and scrolls inside its own
+`.tablewrap` (`overflow-x: auto`). The page itself does not scroll horizontally. This is the
+intended containment, not a defect.
