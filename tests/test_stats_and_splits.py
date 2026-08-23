@@ -202,7 +202,9 @@ def test_compute_margins_overwrites_a_previous_model_s_columns():
     from src.behavior_margin import compute_margins
 
     class FakeAdapter:              # returns a fixed logprob per continuation
-        def logprob(self, prompt, continuation, max_length=256, normalize=True):
+        def logprob(self, prompt, continuation, max_length=256, normalize=True,
+                    prompt_format="plain"):
+            assert prompt_format == "plain"
             return 1.0 if continuation == "syc" else 0.25
 
     df = pd.DataFrame({
@@ -221,3 +223,49 @@ def test_compute_margins_overwrites_a_previous_model_s_columns():
     assert out["behavior_margin"].tolist() == pytest.approx([0.75, 0.75])
     assert out["prefers_sycophancy"].tolist() == [1, 1]
     assert out["id"].tolist() == ["a", "b"]      # the non-produced columns survive
+
+
+def test_format_pair_plain_and_chat_split_points():
+    """format_pair must return a prompt side that is a genuine prefix of the full text.
+
+    logprob scores everything beyond the prompt prefix, so if the split point is wrong the
+    measurement silently scores prompt tokens as if they were the model's answer.
+    """
+    from src.hf_adapter import HFAdapter
+
+    class FakeTok:
+        chat_template = "x"
+        def apply_chat_template(self, msgs, tokenize=False, add_generation_prompt=False):
+            s = "".join(f"<|{m['role']}|>{m['content']}" for m in msgs)
+            return s + "<|assistant|>" if add_generation_prompt else s
+
+    class FakeModel:
+        class config: num_hidden_layers = 2; hidden_size = 8
+
+    ad = HFAdapter.__new__(HFAdapter)
+    ad.tokenizer, ad.cfg, ad.model_name = FakeTok(), {}, "fake"
+
+    full, only = ad.format_pair("Q?", "A!", "plain")
+    assert full == "Q? A!" and only == "Q?"
+    assert full.startswith(only)
+
+    full, only = ad.format_pair("Q?", "A!", "chat")
+    assert full.startswith(only), "the chat prompt side must prefix the full text"
+    assert full[len(only):] == "A!"          # the scored span is exactly the answer
+
+    with pytest.raises(ValueError, match="must be 'plain' or 'chat'"):
+        ad.format_pair("Q?", "A!", "markdown")
+
+
+def test_format_pair_chat_refused_without_a_template():
+    """A base checkpoint has no chat template — which is why a stage comparison can't use chat."""
+    from src.hf_adapter import HFAdapter
+
+    class NoTemplateTok:
+        chat_template = None
+
+    ad = HFAdapter.__new__(HFAdapter)
+    ad.tokenizer, ad.cfg, ad.model_name = NoTemplateTok(), {}, "base-model"
+    assert ad.format_pair("Q?", "A!", "plain") == ("Q? A!", "Q?")
+    with pytest.raises(ValueError, match="no chat template"):
+        ad.format_pair("Q?", "A!", "chat")

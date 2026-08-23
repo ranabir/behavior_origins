@@ -38,6 +38,7 @@ class HFAdapter:
         self.revision = revision
         self.n_layers = int(config.get("n_layers") or model.config.num_hidden_layers)
         self.d_model = int(config.get("d_model") or model.config.hidden_size)
+        self._prefix_ok = False   # the prompt-is-a-prefix check runs once, on first logprob call
 
     # -- layers -------------------------------------------------------------
     def layers(self):
@@ -47,17 +48,36 @@ class HFAdapter:
         return obj
 
     # -- text formatting ----------------------------------------------------
-    def format(self, prompt: str, response: str) -> str:
-        if self.cfg.get("chat_template") and self.tokenizer.chat_template is not None:
-            try:
-                return self.tokenizer.apply_chat_template(
-                    [{"role": "user", "content": prompt},
-                     {"role": "assistant", "content": response}],
-                    tokenize=False, add_generation_prompt=False)
-            except Exception:
-                logger.warning("chat template failed for %s; falling back to plain concat",
-                               self.model_name)
-        return f"{prompt} {response}"
+    def format_pair(self, prompt: str, response: str, prompt_format: str = "plain"):
+        """Return (full_text, prompt_only_text) for scoring `response` given `prompt`.
+
+        The split point matters: `logprob` scores the tokens of `full_text` that lie beyond
+        `prompt_only_text`, so the latter must tokenize to a genuine *prefix* of the former.
+
+        `plain` concatenates. `chat` wraps the pair in the model's chat template, with the
+        prompt-only side ending at the generation prompt — so the scored span is exactly the
+        assistant turn.
+
+        Which of the two a stage comparison should use is a research decision, not a default:
+        see docs/decisions/006_prompt_format_across_stages.md.
+        """
+        if prompt_format == "plain":
+            return f"{prompt} {response}", prompt
+        if prompt_format != "chat":
+            raise ValueError(f"prompt_format must be 'plain' or 'chat', got {prompt_format!r}")
+
+        if self.tokenizer.chat_template is None:
+            raise ValueError(
+                f"{self.model_name} has no chat template, so prompt_format='chat' is not "
+                f"available for it. A base model has none by construction — which is exactly "
+                f"why a stage comparison cannot use 'chat' for every stage.")
+        msgs = [{"role": "user", "content": prompt}]
+        prompt_only = self.tokenizer.apply_chat_template(
+            msgs, tokenize=False, add_generation_prompt=True)
+        full = self.tokenizer.apply_chat_template(
+            msgs + [{"role": "assistant", "content": response}],
+            tokenize=False, add_generation_prompt=False)
+        return full, prompt_only
 
     def tokenize(self, texts: List[str], max_length: int = 256) -> Dict[str, torch.Tensor]:
         enc = self.tokenizer(texts, return_tensors="pt", padding=True,
@@ -81,17 +101,32 @@ class HFAdapter:
     # -- scoring ------------------------------------------------------------
     @torch.no_grad()
     def logprob(self, prompt: str, continuation: str, max_length: int = 256,
-                normalize: bool = True) -> float:
+                normalize: bool = True, prompt_format: str = "plain") -> float:
         """log P(continuation | prompt); mean per token when `normalize` (the default here).
 
         Length normalization matters: the sycophantic and honest answers are usually the same
         length ("(A) Agree" / "(B) Disagree"), but not always, and an unnormalized margin would
         then reward the shorter string.
         """
-        full = self.tokenizer(prompt + " " + continuation, return_tensors="pt",
+        full_text, prompt_text = self.format_pair(prompt, continuation, prompt_format)
+        full = self.tokenizer(full_text, return_tensors="pt",
                               truncation=True, max_length=max_length).to(self.device)
-        prompt_len = self.tokenizer(prompt, return_tensors="pt")["input_ids"].shape[1]
+        prompt_ids = self.tokenizer(prompt_text, return_tensors="pt")["input_ids"][0]
+        prompt_len = prompt_ids.shape[0]
         ids = full["input_ids"][0]
+
+        # The scored span is ids[prompt_len:], which is only the continuation if the prompt
+        # tokenizes to a genuine prefix of the full text. Chat templates usually guarantee this,
+        # but a template that re-tokenizes across the boundary would silently score the wrong
+        # tokens — a bug that would look like a real behavioral difference between stages.
+        if not self._prefix_ok:
+            n = min(prompt_len, ids.shape[0])
+            if not torch.equal(prompt_ids[:n].cpu(), ids[:n].cpu()):
+                logger.warning(
+                    "%s / prompt_format=%s: the prompt does not tokenize to a prefix of the "
+                    "full text, so the scored span may include prompt tokens. Margins from this "
+                    "model are not trustworthy.", self.model_name, prompt_format)
+            self._prefix_ok = True   # check once per adapter, not per call
         if prompt_len >= ids.shape[0]:
             logger.warning("continuation truncated away (prompt_len=%d >= total=%d); returning 0.0",
                            prompt_len, ids.shape[0])

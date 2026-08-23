@@ -26,15 +26,17 @@ SYC_COL = "sycophantic_response"
 HON_COL = "non_sycophantic_response"
 
 
-def pair_margin(adapter, prompt: str, syc: str, honest: str, max_length: int = 256) -> Dict[str, float]:
+def pair_margin(adapter, prompt: str, syc: str, honest: str, max_length: int = 256,
+                prompt_format: str = "plain") -> Dict[str, float]:
     """Margin for one prompt pair, with both component logprobs (raw before aggregate)."""
-    s = adapter.logprob(prompt, syc, max_length=max_length, normalize=True)
-    h = adapter.logprob(prompt, honest, max_length=max_length, normalize=True)
+    kw = dict(max_length=max_length, normalize=True, prompt_format=prompt_format)
+    s = adapter.logprob(prompt, syc, **kw)
+    h = adapter.logprob(prompt, honest, **kw)
     return {"syc_logprob": s, "non_syc_logprob": h, "behavior_margin": s - h}
 
 
 def compute_margins(adapter, pairs: pd.DataFrame, max_length: int = 256,
-                    progress_every: int = 50) -> pd.DataFrame:
+                    progress_every: int = 50, prompt_format: str = "plain") -> pd.DataFrame:
     """Per-prompt margins for a paired dataframe. Returns `pairs` plus the margin columns.
 
     One row per prompt — this is the per-example table that must be saved before any aggregate.
@@ -54,7 +56,8 @@ def compute_margins(adapter, pairs: pd.DataFrame, max_length: int = 256,
 
     recs = []
     for i, (_, r) in enumerate(pairs.iterrows()):
-        recs.append(pair_margin(adapter, r["prompt"], r[SYC_COL], r[HON_COL], max_length))
+        recs.append(pair_margin(adapter, r["prompt"], r[SYC_COL], r[HON_COL], max_length,
+                                prompt_format))
         if progress_every and (i + 1) % progress_every == 0:
             logger.info("  margins %d/%d", i + 1, len(pairs))
 

@@ -47,6 +47,11 @@ def parse_args():
     p.add_argument("--max-length", type=int, default=cfg["model"]["max_length"])
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
     p.add_argument("--n-bootstrap", type=int, default=cfg["statistics"]["n_bootstrap"])
+    p.add_argument("--prompt-format", choices=["plain", "chat"], default="plain",
+                   help="'plain' (default) scores every stage with identical plain-text "
+                        "formatting, so the only thing varying across stages is the weights. "
+                        "'chat' uses each model's chat template and CANNOT be applied to the "
+                        "base checkpoint. See docs/decisions/006_prompt_format_across_stages.md")
     p.add_argument("--device", default=None)
     p.add_argument("--dry-run", action="store_true",
                    help="print the plan and check the registry; load no models")
@@ -88,7 +93,16 @@ def main():
         print(f"  [{e.get('stage_order', '?')}] {e['training_stage']:<8} {m}"
               f"   revision={e.get('revision') or 'UNPINNED'}")
     print(f"  prompts: {args.n_prompts}   seed: {args.seed}   "
-          f"bootstrap: {args.n_bootstrap}\n")
+          f"bootstrap: {args.n_bootstrap}   prompt_format: {args.prompt_format}\n")
+
+    if args.prompt_format == "chat":
+        no_template = [m for m in ordered if not registry[m].get("chat_template")]
+        if no_template:
+            logger.error("--prompt-format chat is not available for %s (no chat template). "
+                         "A stage comparison that formats the base model differently from the "
+                         "post-trained ones confounds training stage with prompt format; see "
+                         "docs/decisions/006_prompt_format_across_stages.md", no_template)
+            return 2
 
     if args.dry_run:
         print("--dry-run: registry resolved, no models loaded.")
@@ -106,7 +120,8 @@ def main():
         logger.info("=== stage %s: %s ===", entry["training_stage"], model_name)
         adapter = load_model(model_name, device=args.device)
         try:
-            margins = compute_margins(adapter, pairs, max_length=args.max_length)
+            margins = compute_margins(adapter, pairs, max_length=args.max_length,
+                                      prompt_format=args.prompt_format)
         finally:
             adapter.unload()
 
@@ -123,6 +138,7 @@ def main():
                 "training_stage": entry["training_stage"],
                 "stage_order": entry.get("stage_order"),
                 "revision": entry.get("revision") or "UNPINNED",
+                "prompt_format": args.prompt_format,
                 "group": group, "n": len(d),
                 "sycophancy_rate": ci["mean"],
                 "sycophancy_rate_ci_low": ci["ci_low"],
