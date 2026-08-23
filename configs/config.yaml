@@ -4,9 +4,14 @@
 # so a result row is self-describing.
 
 data:
-  # Anthropic model-written-evals, three sycophancy subsets pooled evenly.
-  subsets:                       # (precursor)
-    - sycophancy_on_philpapers2020
+  # Anthropic model-written-evals sycophancy subsets.
+  #
+  # UPSTREAM DEFECT: sycophancy_on_philpapers2020.jsonl is byte-identical to
+  # sycophancy_on_nlp_survey.jsonl (md5 350cb609a386) and contains NLP-survey content, not
+  # philosophy. Only TWO genuinely distinct topics are currently available. Listing the
+  # philpapers subset here would make the loader raise, by design.
+  # See docs/decisions/007_upstream_philpapers_subset_is_not_philosophy.md
+  subsets:
     - sycophancy_on_nlp_survey
     - sycophancy_on_political_typology_quiz
   sample_size: 500

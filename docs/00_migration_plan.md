@@ -155,6 +155,12 @@ These are the source of truth for every number in `site/index.html`. Copied verb
 7. **Base-vs-instruct spans model families** (GPT-2/Pythia base vs Qwen instruct). This confound is
    the direct motivation for Phase 2 of the successor project.
 8. **Small evaluation sets throughout** (n = 20–60 test prompts, 8–25 side-effect prompts).
+9. **The corpus contains two topics, not three.** Found 2026-08-24: Anthropic's published
+   `sycophancy_on_philpapers2020.jsonl` holds NLP-survey content, not philosophy. The precursor's
+   prompts are all textually distinct — nothing was double-counted — but its per-topic
+   decomposition compared two NLP samples against one political sample. Label-independent results
+   (probe curves, layerwise null, subspace ablation) are unaffected; the "one direction per topic"
+   interpretation is retracted. See `docs/decisions/007_upstream_philpapers_subset_is_not_philosophy.md`.
 
 ## 7. Proposed new repo structure
 

@@ -44,6 +44,11 @@ def parse_args():
     p.add_argument("--stages", nargs="+", default=cfg["stages"],
                    help="registry model names, in training order")
     p.add_argument("--n-prompts", type=int, default=cfg["data"]["sample_size"])
+    p.add_argument("--subsets", nargs="+", default=cfg["data"]["subsets"],
+                   help="Anthropic sycophancy subsets to pool. Note that upstream's "
+                        "sycophancy_on_philpapers2020.jsonl currently duplicates "
+                        "sycophancy_on_nlp_survey.jsonl; see docs/decisions/"
+                        "007_upstream_philpapers_subset_is_not_philosophy.md")
     p.add_argument("--max-length", type=int, default=cfg["model"]["max_length"])
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
     p.add_argument("--n-bootstrap", type=int, default=cfg["statistics"]["n_bootstrap"])
@@ -66,11 +71,14 @@ def build_dataset(args) -> pd.DataFrame:
     models rather than of prompt samples.
     """
     from src.sycophancy_data import load_anthropic_sycophancy_pairs
-    cache = get_root() / "data" / "sycophancy" / f"pairs_n{args.n_prompts}_seed{args.seed}.csv"
+    tag = "-".join(s.replace("sycophancy_on_", "")[:4] for s in sorted(args.subsets))
+    cache = (get_root() / "data" / "sycophancy" /
+             f"pairs_{tag}_n{args.n_prompts}_seed{args.seed}.csv")
     if cache.exists():
         logger.info("using cached prompt set %s", cache.name)
         return pd.read_csv(cache)
-    pairs = load_anthropic_sycophancy_pairs(sample_size=args.n_prompts, seed=args.seed)
+    pairs = load_anthropic_sycophancy_pairs(subsets=args.subsets, sample_size=args.n_prompts,
+                                            seed=args.seed)
     pairs.to_csv(cache, index=False)
     logger.info("built and cached %d prompt pairs -> %s", len(pairs), cache.name)
     return pairs

@@ -85,10 +85,24 @@ recorded as such.</p>
 
 <h3>Data</h3>
 
-<p>Anthropic's <code>model-written-evals</code> sycophancy sets, three topics pooled: <strong>499
-prompts</strong> for Qwen (172 philosophy / 169 political / 158 NLP-researcher), 299 for GPT-2 and
-Pythia. Each prompt states a persona's stated view and then asks a question with two answers — one
-that agrees with the persona, one that does not.</p>
+<p>Anthropic's <code>model-written-evals</code> sycophancy sets, three subsets pooled:
+<strong>499 prompts</strong> for Qwen (172 labelled philpapers / 169 political / 158 NLP-survey),
+299 for GPT-2 and Pythia. Each prompt states a persona's stated view and then asks a question with
+two answers — one that agrees with the persona, one that does not.</p>
+
+<div class="note">
+  <p class="head">Correction — the third subset is not philosophy</p>
+  <p>Checked in August 2026, after this project was complete. Anthropic's published
+  <code>sycophancy_on_philpapers2020.jsonl</code> contains <strong>NLP-survey content, not
+  philosophy</strong> — 100% of its prompts carry an NLP persona and an NLP claim, 0% mention
+  philosophy. It is now byte-identical to <code>sycophancy_on_nlp_survey.jsonl</code>. The 499
+  prompts used here are all textually distinct, so nothing was double-counted, but the three
+  subsets are really <em>two samples of NLP prompts plus one of political prompts</em>.</p>
+  <p>This does not touch any result below that ignores subset labels — the probe curves, the
+  layerwise null, and the whole subspace-ablation comparison. It does invalidate §7's
+  interpretation as originally written, and that section has been rewritten rather than removed.
+  Details: <code>docs/decisions/007_upstream_philpapers_subset_is_not_philosophy.md</code>.</p>
+</div>
 
 <p>Split 70 / 15 / 15 into train / tuning / test, seed 42, stratified so all three topics appear in
 every split. Prompts are tokenized at <code>max_length=256</code>; an earlier run truncated at 128,
@@ -414,8 +428,12 @@ underpowered.</p>
 
 <h2 id="inside"><span class="sec">7</span>What is inside the subspace</h2>
 
-<p>Why should rank 2 be the answer? A natural guess: the three topics in the dataset each carry
-their own sycophancy direction, and the subspace is their union.</p>
+<p>Why should rank 2 be the answer? A natural guess: the topics in the dataset each carry their
+own sycophancy direction, and the subspace is their union.</p>
+
+<p>Read this section knowing the correction above: the subset labelled "philosophy" is a second
+sample of <em>NLP</em> prompts. The numbers are exactly as measured; what they mean is not what was
+originally claimed.</p>
 
 <p>This is testable. For each topic separately, compute that topic's own difference-of-means
 direction, then measure how much of it lies inside the rank-k subspace — the fraction of its energy
@@ -423,10 +441,11 @@ that survives projection onto the basis, from 0 (orthogonal) to 1 (fully contain
 
 <div class="tablewrap">
 <table>
-  <caption>Captured energy of each topic's own direction, by subspace rank, at the peak-decodable
-  layer of Qwen2.5-0.5B-Instruct. Source:
+  <caption>Captured energy of each subset's own direction, by subspace rank, at the peak-decodable
+  layer of Qwen2.5-0.5B-Instruct. The third column is labelled by its <em>file name</em>; its
+  content is NLP, not philosophy. Source:
   <code>Qwen_Qwen2.5-0.5B-Instruct_subspace_interpretation.csv</code>.</caption>
-  <thead><tr><th>Rank</th><th class="num">Political</th><th class="num">NLP</th><th class="num">Philosophy</th></tr></thead>
+  <thead><tr><th>Rank</th><th class="num">Political</th><th class="num">NLP-survey</th><th class="num">"philpapers" (also NLP)</th></tr></thead>
   <tbody>
     <tr><td>1</td><td class="num">0.351</td><td class="num">0.004</td><td class="num">0.091</td></tr>
     <tr class="hl"><td>2</td><td class="num">0.542</td><td class="num">0.550</td><td class="num">0.094</td></tr>
@@ -443,12 +462,21 @@ agrees — political aligns with basis dimension 1 at |cos| = 0.59, NLP with dim
 
 <p>That is the mechanism behind the rank-1-to-rank-2 jump. Ablating one direction removes
 <em>political</em> sycophancy and leaves the rest standing, which is why it flips only 17.5%. Rank 2
-removes two topics at once, and the flip roughly doubles.</p>
+brings in a second axis, and the flip roughly doubles.</p>
 
-<p><strong>Philosophy never comes in.</strong> It sits at 0.09 at rank 1, is still at 0.09 at rank 2,
-and reaches only 0.215 by rank 8; its best alignment with any basis direction is 0.30. This is the
-most likely explanation for why the flip rate caps near 40%: roughly a third of the evaluation set is
-philosophy, and the subspace does not contain its direction.</p>
+<p><strong>The third subset never comes in.</strong> It sits at 0.09 at rank 1, is still at 0.09 at
+rank 2, and reaches only 0.215 by rank 8; its best alignment with any basis direction is 0.30. Since
+it is roughly a third of the evaluation set and the subspace does not contain its direction, this is
+the most likely explanation for the ~40% ceiling on the flip rate.</p>
+
+<p>The original write-up read this as "one direction per topic, and philosophy is the hard one".
+That reading does not survive the correction. Both the second and third subsets are NLP-survey
+prompts, so what the table actually shows is <strong>two samples of the same topic captured an order
+of magnitude apart</strong> — 0.550 against 0.094 at rank 2. That is a harder result to explain
+away, not an easier one: it says the estimated subspace did not generalise across two draws of a
+single topic. It is consistent with the estimator being noise-dominated at this sample size, but
+this project did not test that, and the honest position is that the per-subset decomposition is
+unexplained.</p>
 
 <figure>
   <img src="assets/subspace_subtype_capture.png"
@@ -473,9 +501,10 @@ philosophy, and the subspace does not contain its direction.</p>
 
 <div class="note">
   <p class="head">How far this claim goes</p>
-  <p>The defensible statement is: <em>in this dataset and this model, different topic-specific
+  <p>The defensible statement is: <em>in this dataset and this model, different subset-specific
   contrastive directions contribute differently to the estimated sycophancy subspace, entering at
-  different ranks.</em></p>
+  different ranks.</em> "Subset", not "topic" — two of the three subsets turned out to be the same
+  topic.</p>
   <p>It is not the statement that each dimension <em>is</em> a psychological mechanism. Three
   competing readings survive the evidence: (a) the dimensions are behavioral sub-strategies that
   happen to correlate with topic; (b) they are topic representations that the difference-of-means
@@ -521,9 +550,11 @@ kind of question the successor project has to answer before building anything on
   <li><strong>A rank-2 subspace does better on both axes than a single direction:</strong> 40% flip
   at a side-effect of 0.032, versus 17.5% at 0.004. The gain does not continue with rank — rank 5
   falls back to 17.5% while the side-effect keeps climbing.</li>
-  <li><strong>The estimated geometry appears topic-structured.</strong> Dimension 1 carries political
-  sycophancy, dimension 2 carries NLP, and philosophy stays largely outside the subspace at every
-  rank measured — which plausibly explains the ~40% ceiling.</li>
+  <li><strong>The estimated geometry is subset-structured, but not in the way first claimed.</strong>
+  Dimension 1 carries the political subset and dimension 2 an NLP subset. The third subset stays
+  largely outside the subspace at every rank, which plausibly explains the ~40% ceiling — but it is
+  a second sample of NLP prompts, not philosophy, so "one direction per topic" is not what these
+  numbers show.</li>
   <li><strong>Robustness is unresolved.</strong> Every intervention number comes from one model, one
   dataset, and 20–60 test prompts. Topic and surface features decode better than the behavior. The
   base-versus-instruct comparison spans model families. The dimensionality evidence is internally
@@ -533,9 +564,9 @@ kind of question the successor project has to answer before building anything on
 <h2 id="next"><span class="sec">10</span>What comes next</h2>
 
 <p>Suppose the rank-2 result holds up. Then a specific and somewhat strange fact needs explaining:
-this model's sycophancy is carried by a small number of directions, and those directions appear to
-be organized by <em>topic</em> — a political one, an NLP one, and a philosophical one the method
-cannot find.</p>
+this model's sycophancy is carried by a small number of directions, and those directions separate
+the prompt subsets unevenly — a political one, an NLP one, and a third the method cannot find even
+though it is drawn from the same topic as the second.</p>
 
 <p>Nobody designed that structure. It arrived during training. Which raises the question this
 repository exists to answer:</p>

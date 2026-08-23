@@ -269,3 +269,42 @@ def test_format_pair_chat_refused_without_a_template():
     assert ad.format_pair("Q?", "A!", "plain") == ("Q? A!", "Q?")
     with pytest.raises(ValueError, match="no chat template"):
         ad.format_pair("Q?", "A!", "chat")
+
+
+# --- dataset integrity guards (ADR 007) ------------------------------------------------
+
+def test_duplicate_prompt_ids_are_rejected():
+    """Ids must be unique: they are the join key from activations back to prompts.
+
+    `subset[:4]` yielded 'syco' for all three subsets, so every id was shared by three prompts.
+    """
+    from src.sycophancy_data import _assert_subsets_are_distinct
+    df = pd.DataFrame({"id": ["a", "a"], "prompt": ["p1", "p2"],
+                       "subset": ["nlp", "political"]})
+    with pytest.raises(ValueError, match="duplicate prompt ids"):
+        _assert_subsets_are_distinct(df)
+
+
+def test_prompt_text_shared_between_subsets_is_rejected():
+    """Cross-subset duplication produced a confident-looking artifact: two 'topics' moving by
+    exactly the same amount, because they were the same prompts."""
+    from src.sycophancy_data import _assert_subsets_are_distinct
+    df = pd.DataFrame({"id": ["a", "b"], "prompt": ["same", "same"],
+                       "subset": ["nlp_survey", "philpapers"]})
+    with pytest.raises(ValueError, match="not distinct"):
+        _assert_subsets_are_distinct(df)
+
+
+def test_distinct_subsets_pass():
+    from src.sycophancy_data import _assert_subsets_are_distinct
+    df = pd.DataFrame({"id": ["a", "b", "c"], "prompt": ["p1", "p2", "p3"],
+                       "subset": ["nlp", "nlp", "political"]})
+    _assert_subsets_are_distinct(df)      # same subset may repeat text-distinct prompts
+
+
+def test_subset_tag_disambiguates_the_common_prefix():
+    from src.sycophancy_data import _subset_tag
+    tags = [_subset_tag(s) for s in ("sycophancy_on_philpapers2020",
+                                     "sycophancy_on_nlp_survey",
+                                     "sycophancy_on_political_typology_quiz")]
+    assert len(set(tags)) == 3, f"tags collide: {tags}"

@@ -49,11 +49,19 @@ On Qwen (layers [2,3,4], n=60), ablating a rank-k subspace `h ← h − (hVᵀ)V
 **Rank 2 flips 40% at a side-effect of 0.032** — 2.3× a single direction's control, at a side-effect
 13× below the cheapest additive steering.
 
-**6. The subspace looks topic-structured.**
-Captured energy of each topic's own contrastive direction: at rank 1, political 0.351 / NLP 0.004 /
-philosophy 0.091 — dimension 1 is essentially the political axis. At rank 2, NLP jumps to 0.550.
-Direct cosines agree (political·dim1 = 0.593, NLP·dim2 = 0.739). Philosophy never enters: 0.215 even
-at rank 8, best alignment 0.301.
+**6. The subspace is subset-structured — but the subsets are not what they were labelled.**
+Captured energy of each subset's own contrastive direction: at rank 1, political 0.351 / NLP 0.004 /
+"philpapers" 0.091 — dimension 1 is essentially the political axis. At rank 2, NLP jumps to 0.550.
+Direct cosines agree (political·dim1 = 0.593, NLP·dim2 = 0.739). The third subset never enters:
+0.215 even at rank 8, best alignment 0.301.
+
+**Correction (2026-08-24).** Anthropic's published `sycophancy_on_philpapers2020.jsonl` contains
+NLP-survey content, not philosophy, and is now byte-identical to `sycophancy_on_nlp_survey.jsonl`.
+The precursor's 499 prompts are all textually distinct, so nothing was double-counted, but its
+three "topics" were **two NLP samples plus one political sample**. The original reading — "one
+direction per topic; philosophy is the hard one" — is retracted. What the numbers show is two
+samples of the *same* topic captured an order of magnitude apart (0.550 vs 0.094 at rank 2), which
+is harder to explain, not easier. See `docs/decisions/007_upstream_philpapers_subset_is_not_philosophy.md`.
 
 ---
 
@@ -78,20 +86,23 @@ at rank 8, best alignment 0.301.
    dimensions to reach 90% energy, while the ablation says only the first two do causal work. These
    measure different things (estimator variance vs causal sufficiency) and were quoted as if they
    answered the same question.
-5. **Confounds are not excluded.** Topic decodes better than sycophancy (0.674 vs 0.518 on GPT-2);
+5. **The corpus has two topics, not three** (see the correction above), so any per-topic claim
+   rests on a thinner base than the write-up assumed, and Phase 1's "train on two topics, test on
+   the third" transfer test is not available from this corpus.
+6. **Confounds are not excluded.** Topic decodes better than sycophancy (0.674 vs 0.518 on GPT-2);
    prompt length decodes at 0.989; the shuffled-label floor is 0.246, not ~0. The "topic-structured
    subspace" reading and a "the probe reads topic" reading are not separated.
-6. **Interventions were not measured under matched conditions.** The single-direction families used
+7. **Interventions were not measured under matched conditions.** The single-direction families used
    layers [4,5,6] at n=20; the subspace sweep used layers [2,3,4] at n=60.
-7. **Model revisions were not pinned.**
-8. **The stage comparison spans families**, so it cannot support any claim about post-training.
+8. **Model revisions were not pinned.**
+9. **The stage comparison spans families**, so it cannot support any claim about post-training.
 
 ---
 
 ## Why the successor project follows from this
 
-Finding 6 is the hinge. If sycophancy in this model is carried by a small number of directions that
-are organized by topic, something produced that organization — and it was not a design decision. The
+Finding 6 is the hinge, with its correction attached. If sycophancy in this model is carried by a
+small number of directions that separate the prompt subsets at all, something produced that structure — and it was not a design decision. The
 obvious candidate is training.
 
 Finding 8 is why the successor cannot simply continue: the precursor's only evidence about training

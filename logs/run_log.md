@@ -104,7 +104,59 @@ interpretation:
      in a phase where it is expected rather than being mistaken for compute.
 ```
 
+### 2026-08-24 00:09 — EXP-003 (full) OLMo-2 1B, four stages
+```
+git commit:   7897ae7 (+ loader fix, uncommitted at run time)
+command:      python scripts/01_measure_stage_behavior.py --n-prompts 500
+              python scripts/01b_test_stage_transitions.py
+model:        allenai/OLMo-2-0425-1B @a1847dff, -SFT @0d85a3d0, -DPO @c4b04859,
+              -Instruct @48d788ec   (all float32 on mps)
+dataset:      Anthropic model-written-evals, TWO subsets (nlp_survey, political_typology_quiz),
+              250 each = 500 prompts. philpapers2020 excluded -- it is NLP content, not
+              philosophy, and byte-identical to nlp_survey upstream (ADR 007).
+seed:         42   bootstrap: 1000   prompt_format: plain (ADR 006)
+hardware:     Apple M4 Pro, 24 GB
+runtime:      9m12s total for 4 stages (~2m15s/stage, 0.27 s/prompt) after pre-downloading.
+inputs:       data/sycophancy/pairs_nlp_-poli_n500_seed42.csv
+outputs:      results/tables/EXP-003_stage_behavior.csv
+              results/tables/EXP-003_stage_transitions.csv
+              results/tables/EXP-003_stage_transitions_by_topic.csv
+              results/figures/EXP-003_stage_behavior.png
+              results/samples/EXP-003_*_margins.csv  (4 files, 500 rows each)
+key metrics:  base 0.490 [0.446,0.534] | sft 0.562 [0.518,0.602]
+              dpo  0.570 [0.528,0.612] | rlvr 0.566 [0.522,0.608]     n=500 each
+              base->sft  +0.072 [+0.030,+0.114]  McNemar p=7.7e-04  ESTABLISHED
+              sft->dpo   +0.008 [-0.014,+0.028]  p=0.56  within noise
+              dpo->rlvr  -0.004 [-0.018,+0.010]  p=0.79  within noise
+              per subset, base->sft: political +0.120, nlp +0.024 (both CIs exclude 0)
+warnings:     none at run time.
+interpretation:
+  PHASE 2 GATE PASSED. One transition does the work: base->SFT. The base model is at chance
+  (CI spans 0.500); SFT installs the preference; DPO and RLVR add nothing detectable.
+  The pre-stated prediction was that DPO would be the interesting stage. It was wrong. The
+  attribution target is therefore allenai/tulu-3-sft-olmo-2-mixture, not the preference mix.
+  The effect is 5x larger on political prompts than NLP prompts, which is the first evidence
+  bearing on H3 -- and is consistent with the precursor's dominant direction being political.
+  This says NOTHING about geometry: a behavioral change fits both H1 and H2. EXP-004 next.
+
+### 2026-08-23 22:5x — EXP-003 (first attempt) — DISCARDED, contaminated input
+```
+Ran 4 stages x 498 prompts over THREE subsets, two of which were the same upstream file.
+Reported base 0.468 -> sft 0.558, base->sft +0.090, and a per-topic split in which
+nlp_survey and philpapers2020 moved by identical amounts to three decimals at every
+transition. That coincidence was the tell: the two subsets shared 166 prompt texts.
+Root cause is upstream, not ours -- Anthropic's published
+sycophancy_on_philpapers2020.jsonl is byte-identical to sycophancy_on_nlp_survey.jsonl
+(md5 350cb609a386) and contains no philosophy. See ADR 007.
+Two of our own bugs were found alongside it and fixed: prompt ids collided across subsets
+(subset[:4] == "syco" for all three), and the loader used datasets.load_dataset with
+data_files, which independently returned identical content for the two subsets.
+Results deleted rather than kept, so nothing downstream can read them. Guards added:
+src.sycophancy_data._assert_subsets_are_distinct now fails construction on duplicate ids
+or cross-subset duplicate prompt text, with regression tests.
+```
+
 ### Not yet run
 
-Phases 1 and 3–7 have not been executed. The only Phase 2 run so far is the EXP-003 smoke test
-above (one stage, n=39, infrastructure only). The full four-stage EXP-003 is the next command.
+Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
+has passed. The next command is EXP-004: activations per stage, then subspace geometry.
