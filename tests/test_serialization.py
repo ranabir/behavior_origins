@@ -1,0 +1,109 @@
+"""Tests for src/activations — result/artifact serialization.
+
+Activations and their labels must stay aligned: a silent misalignment between `hidden` and
+`margins` would produce a subspace estimated against the wrong labels, which would look like a
+perfectly plausible null result rather than like a bug.
+"""
+import json
+
+import numpy as np
+import pytest
+
+from src import activations as act
+
+
+@pytest.fixture(autouse=True)
+def tmp_artifacts(tmp_path, monkeypatch):
+    """Redirect the activations directory so tests never touch the real artifacts tree."""
+    d = tmp_path / "activations"
+    d.mkdir(parents=True)
+    monkeypatch.setattr(act, "activations_dir", lambda: d)
+    return d
+
+
+def sample(n=12, layers=3, d=8, seed=0):
+    rng = np.random.default_rng(seed)
+    return (rng.normal(size=(n, layers, d)).astype(np.float32),
+            rng.normal(size=n).astype(np.float32),
+            np.array([f"p{i:03d}" for i in range(n)]),
+            np.array(["nlp", "political"] * (n // 2)))
+
+
+def test_round_trip_preserves_arrays():
+    hidden, margins, ids, groups = sample()
+    act.save_activations("some/Model-1B", "train", hidden, margins, ids, groups)
+    got = act.load_activations("some/Model-1B", "train")
+    np.testing.assert_allclose(got["hidden"], hidden)
+    np.testing.assert_allclose(got["margins"], margins)
+    assert list(got["ids"]) == list(ids)
+    assert list(got["groups"]) == list(groups)
+
+
+def test_ids_survive_as_strings_and_stay_joinable():
+    """ids are the join key back to the prompt table; they must not become bytes or floats."""
+    hidden, margins, ids, groups = sample()
+    act.save_activations("m", "test", hidden, margins, ids, groups)
+    got = act.load_activations("m", "test")
+    assert all(isinstance(i, str) for i in got["ids"].tolist())
+    assert list(got["ids"]) == list(ids)
+
+
+def test_misaligned_labels_are_rejected():
+    hidden, margins, ids, _ = sample(n=12)
+    with pytest.raises(ValueError, match="length mismatch"):
+        act.save_activations("m", "train", hidden, margins[:5], ids)
+    with pytest.raises(ValueError, match="length mismatch"):
+        act.save_activations("m", "train", hidden, margins, ids[:3])
+
+
+def test_metadata_records_shape_seed_and_command():
+    hidden, margins, ids, groups = sample()
+    act.save_activations("allenai/OLMo-2-0425-1B", "val", hidden, margins, ids, groups,
+                         meta={"seed": 42, "command": "pytest", "revision": "abc123"})
+    meta = act.load_metadata("allenai/OLMo-2-0425-1B", "val")
+    assert meta["n"] == 12 and meta["n_layers"] == 3 and meta["d_model"] == 8
+    assert meta["seed"] == 42 and meta["revision"] == "abc123"
+    assert meta["split"] == "val"
+
+
+def test_model_name_is_made_filename_safe():
+    hidden, margins, ids, groups = sample()
+    p = act.save_activations("allenai/OLMo-2-0425-1B-SFT", "train", hidden, margins, ids, groups)
+    assert "/" not in p.name
+    assert p.name.startswith("allenai_OLMo-2-0425-1B-SFT")
+
+
+def test_groups_are_optional():
+    hidden, margins, ids, _ = sample()
+    act.save_activations("m", "train", hidden, margins, ids, groups=None)
+    assert "groups" not in act.load_activations("m", "train")
+
+
+def test_missing_file_raises_with_the_fix_command():
+    """A silent fallback to a differently-named cache is how two runs look reproducible but aren't."""
+    with pytest.raises(FileNotFoundError, match="02_extract_stage_activations"):
+        act.load_activations("never/saved", "train")
+
+
+def test_has_activations_reflects_reality():
+    hidden, margins, ids, groups = sample()
+    assert not act.has_activations("m", "train")
+    act.save_activations("m", "train", hidden, margins, ids, groups)
+    assert act.has_activations("m", "train")
+    assert not act.has_activations("m", "test")
+
+
+def test_splits_do_not_overwrite_each_other():
+    h1, m1, i1, g1 = sample(n=10, seed=1)
+    h2, m2, i2, g2 = sample(n=6, seed=2)
+    act.save_activations("m", "train", h1, m1, i1, g1)
+    act.save_activations("m", "test", h2, m2, i2, g2)
+    assert len(act.load_activations("m", "train")["ids"]) == 10
+    assert len(act.load_activations("m", "test")["ids"]) == 6
+
+
+def test_metadata_is_valid_json_on_disk(tmp_artifacts):
+    hidden, margins, ids, groups = sample()
+    act.save_activations("m", "train", hidden, margins, ids, groups, meta={"seed": 1})
+    raw = (tmp_artifacts / "m_train.json").read_text()
+    assert json.loads(raw)["seed"] == 1
