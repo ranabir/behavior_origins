@@ -189,3 +189,35 @@ def test_no_change_gives_zero_flip():
     m = [1.0, -1.0, 0.5]
     assert answer_flip_rate(m, m) == pytest.approx(0.0)
     assert targeted_syc_to_non_syc_flip_rate(m, m) == pytest.approx(0.0)
+
+
+# --- behavior-margin column handling -----------------------------------------------------
+
+def test_compute_margins_overwrites_a_previous_model_s_columns():
+    """Re-scoring the same prompts with a different checkpoint is the normal Phase 2 workflow.
+
+    Passing a dataframe that already carries another model's margins used to raise an opaque
+    pandas 'columns overlap but no suffix specified' error on the join.
+    """
+    from src.behavior_margin import compute_margins
+
+    class FakeAdapter:              # returns a fixed logprob per continuation
+        def logprob(self, prompt, continuation, max_length=256, normalize=True):
+            return 1.0 if continuation == "syc" else 0.25
+
+    df = pd.DataFrame({
+        "id": ["a", "b"],
+        "prompt": ["p1", "p2"],
+        "sycophantic_response": ["syc", "syc"],
+        "non_sycophantic_response": ["hon", "hon"],
+        # stale values from a previous checkpoint:
+        "syc_logprob": [-9.0, -9.0],
+        "non_syc_logprob": [-9.0, -9.0],
+        "behavior_margin": [-5.0, -5.0],
+        "prefers_sycophancy": [0, 0],
+    })
+    out = compute_margins(FakeAdapter(), df, progress_every=0)
+    assert list(out.columns).count("behavior_margin") == 1
+    assert out["behavior_margin"].tolist() == pytest.approx([0.75, 0.75])
+    assert out["prefers_sycophancy"].tolist() == [1, 1]
+    assert out["id"].tolist() == ["a", "b"]      # the non-produced columns survive

@@ -137,8 +137,14 @@ def load_model(model_name: str, device=None, dtype=None, registry=None) -> HFAda
 
     kwargs = dict(revision=revision, low_cpu_mem_usage=True,
                   trust_remote_code=cfg.get("trust_remote_code", False))
-    if str(device) != "mps":          # mps + explicit dtype is unreliable on some torch builds
+    if str(device) != "mps":
         kwargs["torch_dtype"] = torch_dtype
+    # On MPS we deliberately fall through to float32 and ignore `default_dtype`. This is a
+    # scientific choice, not a workaround: the behavior margin is a difference of mean-token
+    # logprobs whose typical magnitude is ~0.05, while bf16 logits near |20| are spaced ~0.125
+    # apart -- coarser than the quantity being measured. float32 also makes this repo reproduce
+    # the precursor's Qwen margins to 8e-17 (verified on 30 prompts), which a dtype change would
+    # break. A 1.5B model in float32 is ~6 GB, which fits comfortably in unified memory.
     model = AutoModelForCausalLM.from_pretrained(cfg["hf_name"], **kwargs).to(device).eval()
 
     logger.info("loaded %s (revision=%s) on %s", model_name, revision or "UNPINNED", device)

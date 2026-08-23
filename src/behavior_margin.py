@@ -43,6 +43,15 @@ def compute_margins(adapter, pairs: pd.DataFrame, max_length: int = 256,
     if missing:
         raise ValueError(f"pairs is missing required columns: {sorted(missing)}")
 
+    # Re-scoring the same prompts with a different checkpoint is the normal Phase 2 workflow, so
+    # the input often already carries another model's margins. Drop them rather than colliding on
+    # the join (which raises an opaque pandas error) or silently keeping a stale column.
+    produced = ["syc_logprob", "non_syc_logprob", "behavior_margin", "prefers_sycophancy"]
+    stale = [c for c in produced if c in pairs.columns]
+    if stale:
+        logger.info("overwriting existing column(s) %s with this model's values", stale)
+        pairs = pairs.drop(columns=stale)
+
     recs = []
     for i, (_, r) in enumerate(pairs.iterrows()):
         recs.append(pair_margin(adapter, r["prompt"], r[SYC_COL], r[HON_COL], max_length))

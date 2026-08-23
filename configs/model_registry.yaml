@@ -8,7 +8,7 @@
 #      2026-08-23 (all four exist; config.json reports 16 layers, hidden_size 2048,
 #      architectures ["Olmo2ForCausalLM"]).
 #
-# `revision` pins the checkpoint. `null` means "not yet pinned" — scripts warn when they load an
+# `revision` pins the checkpoint to a commit SHA. `null` means "not yet pinned" — scripts warn when they load an
 # unpinned model, because model identity is repo_id + revision (CLAUDE.md, Scientific rigor).
 # See docs/decisions/004_pin_model_revisions.md.
 
@@ -20,7 +20,7 @@ models:
   # ---------------------------------------------------------------------------
   allenai/OLMo-2-0425-1B:
     hf_name: allenai/OLMo-2-0425-1B
-    revision: null
+    revision: a1847dff35000b4271fa70afc5db10fd29fedbdf   # resolved from the HF API 2026-08-23
     display_name: OLMo-2 1B Base
     family: olmo2
     training_stage: base
@@ -34,7 +34,7 @@ models:
 
   allenai/OLMo-2-0425-1B-SFT:
     hf_name: allenai/OLMo-2-0425-1B-SFT
-    revision: null
+    revision: 0d85a3d037876ce6ac7d4311d994400fc66ac27f   # resolved from the HF API 2026-08-23
     display_name: OLMo-2 1B SFT
     family: olmo2
     training_stage: sft
@@ -49,7 +49,7 @@ models:
 
   allenai/OLMo-2-0425-1B-DPO:
     hf_name: allenai/OLMo-2-0425-1B-DPO
-    revision: null
+    revision: c4b0485961ab24c2433b090f3b922f0913a9290f   # resolved from the HF API 2026-08-23
     display_name: OLMo-2 1B DPO
     family: olmo2
     training_stage: dpo
@@ -66,7 +66,7 @@ models:
   # Do not label it RLHF (CLAUDE.md; the research plan is explicit about this).
   allenai/OLMo-2-0425-1B-Instruct:
     hf_name: allenai/OLMo-2-0425-1B-Instruct
-    revision: null
+    revision: 48d788eca847d4d7548f375ad03d3c9312f6139e   # resolved from the HF API 2026-08-23
     display_name: OLMo-2 1B Instruct (RLVR)
     family: olmo2
     training_stage: rlvr
