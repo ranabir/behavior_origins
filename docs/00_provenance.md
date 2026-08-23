@@ -29,7 +29,7 @@ Legend — **copy** = byte-identical; **adapt** = derived, logic changes noted; 
 | `src/sycophancy_data.py` | adapt | `src/data.py` | Anthropic model-written-evals loader + `split_dataset` extracted (38 KB → ~5 KB) |
 | `src/activations.py` | adapt | `src/activation_cache.py` | legacy path fallbacks dropped |
 | `src/paths.py` | adapt | `src/utils.py` | HF-only device/dtype resolution |
-| `src/registry.py` | adapt | `src/model_registry.py` | same typed wrapper |
+| *(no `src/registry.py`)* | — | `src/model_registry.py` | **not** carried as a separate module: registry loading is three lines in `src/paths.py` (`load_model_registry`) and the `ModelConfig` wrapper was an abstraction used once. Scripts read the plain dict. |
 | `src/subspace_geometry.py` | **new** | — | principal angles, projection overlap, normalization, rank stability |
 
 ## Configuration

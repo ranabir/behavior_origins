@@ -16,7 +16,7 @@ before this work began). Full detail: `docs/00_migration_plan.md`, `docs/00_prov
 
 | What | Count | Kind |
 |---|---:|---|
-| Library modules | 12 of 24 | 1 verbatim (`stats.py`), 11 adapted |
+| Library modules | 11 of 24 | 1 verbatim (`stats.py`), 10 adapted |
 | Frozen result tables | 16 | verbatim → `results/precursor/tables/` |
 | Figures | 9 | verbatim → `site/assets/` |
 | Data files | 2 | verbatim (side-effect prompts, Qwen prompt preferences) |
@@ -103,7 +103,7 @@ This is the Phase 2 gate.
 
 **Done**
 - Migration + provenance documents; `CLAUDE.md`.
-- 12 migrated library modules + `src/subspace_geometry.py` (new).
+- 11 migrated library modules + `src/subspace_geometry.py` (new) = 12 in `src/`.
 - Linear research essay, built and validated.
 - `scripts/00_validate_precursor_results.py` — 75 checks, passing.
 - 73 tests passing (~1 s, no model needed): subspace geometry against analytically known cases,

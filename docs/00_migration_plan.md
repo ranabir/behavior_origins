@@ -48,7 +48,7 @@ Git history: 8 commits, single linear branch. Not migrated (fresh history here).
 | `activation_cache.py` | 4.9 KB | `.pt` save/load with tag conventions and legacy fallbacks | **adapt (drop legacy fallbacks)** |
 | `directions.py` | 7.0 KB | direction constructors + TL-only steering | **extract constructors only** |
 | `utils.py` | 2.9 KB | root/config/registry/paths/device/dtype | **adapt** |
-| `model_registry.py` | 3.8 KB | typed wrapper over `model_registry.yaml` | **copy, adapt registry contents** |
+| `model_registry.py` | 3.8 KB | typed wrapper over `model_registry.yaml` | **drop the wrapper, adapt the YAML** |
 | `controls.py` | 7.9 KB | random-label / static-feature / topic control probes | **defer** (precursor-only for now) |
 | `patching.py` | 15.0 KB | mean-ablation activation patching, sweeps | **do not copy** (null result; see §6) |
 | `attribution.py`, `logit_gradient.py`, `search.py`, `hooks.py`, `visualization.py`, `model_loader.py`, `plotting.py` (48.9 KB) | | precursor-specific | **do not copy** |
@@ -83,7 +83,7 @@ frozen scientific artifacts that must not drift.
 | `src/activations.py` | `src/activation_cache.py` | drops the v1/v2 legacy path fallbacks (nothing legacy exists here) |
 | `src/side_effects.py` | scoring half of `src/side_effects.py` | generation is backend-agnostic here (via `src/interventions.py`), so the TL generation code is dropped |
 | `src/eval_metrics.py` | A/B half of `src/metrics.py` | drops sklearn classification wrappers not used downstream |
-| `src/registry.py` + `configs/model_registry.yaml` | `src/model_registry.py` + `model_registry.yaml` | **OLMo placeholders replaced with verified checkpoint IDs** (§8) |
+| `configs/model_registry.yaml` | `model_registry.yaml` | **OLMo placeholders replaced with verified checkpoint IDs** (§8). The `ModelConfig` wrapper class in `src/model_registry.py` is *not* carried: it was an abstraction used once, and `src/paths.load_model_registry` returns the plain dict. |
 | `src/paths.py` | `src/utils.py` | same helpers, HF-only dtype/device resolution |
 
 **New code with no precursor ancestor** (this is the successor's scientific contribution):
