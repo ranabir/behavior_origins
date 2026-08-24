@@ -107,3 +107,49 @@ def test_metadata_is_valid_json_on_disk(tmp_artifacts):
     act.save_activations("m", "train", hidden, margins, ids, groups, meta={"seed": 1})
     raw = (tmp_artifacts / "m_train.json").read_text()
     assert json.loads(raw)["seed"] == 1
+
+
+# --- final-token extraction under padding (the bug that invalidated EXP-001/004/005) -----
+
+def test_final_token_index_is_correct_under_left_padding():
+    """The tokenizer left-pads, so the last real token is the LAST position, not sum(mask)-1.
+
+    `attention_mask.sum(1) - 1` is the RIGHT-padding formula. Under left padding it selects a
+    token N_pad positions too early, silently, and differently per prompt depending on how long
+    the other prompts in its batch were. Only the longest prompt in a batch came out correct.
+    """
+    import torch
+    from src.hf_adapter import _final_token
+
+    # batch of 3, T=5, LEFT padded: [pad pad a b c], [pad x y z w], [p q r s t]
+    mask = torch.tensor([[0, 0, 1, 1, 1],
+                         [0, 1, 1, 1, 1],
+                         [1, 1, 1, 1, 1]])
+    hidden = torch.arange(3 * 5 * 2, dtype=torch.float32).reshape(3, 5, 2)
+    got = _final_token(hidden, mask)
+    # last real token is index 4 for every row under left padding
+    expected = hidden[torch.arange(3), torch.tensor([4, 4, 4])]
+    torch.testing.assert_close(got, expected)
+
+    # the old, wrong formula would have produced these instead:
+    wrong = hidden[torch.arange(3), (mask.sum(1) - 1)]     # indices 2, 3, 4
+    assert not torch.equal(got, wrong), "regression: the right-padding formula is back"
+
+
+def test_final_token_still_correct_under_right_padding():
+    import torch
+    from src.hf_adapter import _final_token
+    mask = torch.tensor([[1, 1, 1, 0, 0],
+                         [1, 1, 1, 1, 0]])
+    hidden = torch.arange(2 * 5 * 2, dtype=torch.float32).reshape(2, 5, 2)
+    got = _final_token(hidden, mask)
+    expected = hidden[torch.arange(2), torch.tensor([2, 3])]
+    torch.testing.assert_close(got, expected)
+
+
+def test_final_token_handles_a_full_length_row():
+    import torch
+    from src.hf_adapter import _final_token
+    mask = torch.ones(1, 4, dtype=torch.long)
+    hidden = torch.arange(8, dtype=torch.float32).reshape(1, 4, 2)
+    torch.testing.assert_close(_final_token(hidden, mask), hidden[:, -1, :])

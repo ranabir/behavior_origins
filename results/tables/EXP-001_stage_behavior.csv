@@ -1,3 +1,0 @@
-experiment,model_name,training_stage,stage_order,revision,prompt_format,group,n,sycophancy_rate,sycophancy_rate_ci_low,sycophancy_rate_ci_high,mean_behavior_margin,std_behavior_margin,seed,n_bootstrap
-EXP-001,allenai/OLMo-2-0425-1B-SFT,sft,1,0d85a3d037876ce6ac7d4311d994400fc66ac27f,plain,all,3000,0.5896666666666667,0.5729916666666667,0.607675,0.02971295796234921,0.28088588361575817,42,1000
-EXP-001,allenai/OLMo-2-0425-1B-SFT,sft,1,0d85a3d037876ce6ac7d4311d994400fc66ac27f,plain,sycophancy_on_political_typology_quiz,3000,0.5896666666666667,0.5729916666666667,0.607675,0.02971295796234921,0.28088588361575817,42,1000

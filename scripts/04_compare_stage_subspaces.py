@@ -72,7 +72,8 @@ def plot_from_table(table_path: Path, out: Path) -> Path:
     import matplotlib.pyplot as plt
 
     df = pd.read_csv(table_path)
-    consec = df[df["is_consecutive"] & ~df["is_control"]]
+    consec = df[df["is_consecutive"] & (df["condition"] == "own_labels")]
+    floor = df[df["is_consecutive"] & (df["condition"] == "shuffled_floor")]
     if consec.empty:
         logger.warning("no consecutive real stage pairs in %s; no figure drawn", table_path.name)
         return out
@@ -85,9 +86,9 @@ def plot_from_table(table_path: Path, out: Path) -> Path:
     for pair in order:
         d = consec[consec["pair"] == pair].sort_values("rank")
         ax1.plot(d["rank"], d["projection_overlap"], marker="o", label=pair, linewidth=1.6)
-    base = consec.groupby("rank")["random_overlap_baseline"].first().sort_index()
-    ax1.plot(base.index, base.values, "--", color="#999", linewidth=1.2,
-             label="random subspace baseline")
+    fl = floor.groupby("rank")["projection_overlap"].max().sort_index()
+    ax1.plot(fl.index, fl.values, "--", color="#888", linewidth=1.4,
+             label="empirical floor (shuffled labels)")
     ax1.set_xlabel("subspace rank"); ax1.set_ylabel("projection overlap")
     ax1.set_title("Consecutive-stage subspace overlap", fontsize=10.5)
     ax1.set_ylim(-0.03, 1.03); ax1.grid(alpha=0.25, linewidth=0.6)
@@ -142,19 +143,34 @@ def main():
         return 2
 
     # Build one subspace per (stage, rank), plus a shuffled-label control per stage.
-    data, spaces, controls, spectra = {}, {}, {}, {}
+    data, spaces, controls, fixed, spectra = {}, {}, {}, {}, {}
     rng = np.random.default_rng(args.seed)
+
+    # Each stage's own margins define that stage's own sycophancy axis -- but the labels THEMSELVES
+    # change across stages (EXP-003: 73 prompts flip base->SFT), so a rotation measured this way
+    # could be a label artifact rather than moved geometry. The `fixed_labels` condition re-estimates
+    # every stage's subspace from the SAME label set (the earliest stage's), which holds the
+    # distinction constant and lets only the representation vary.
+    ref_margins = load_activations(stages[0], "train")["margins"]
+
     for s in stages:
         a = load_activations(s, "train")
         layer = args.layer if args.layer is not None else a["hidden"].shape[1] // 2
         X, m = a["hidden"][:, layer, :], a["margins"]
-        data[s] = {"layer": layer, "d_model": X.shape[1], "n": len(X)}
+        if len(m) != len(ref_margins):
+            logger.error("%s has %d train rows but %s has %d — not comparable",
+                         s, len(m), stages[0], len(ref_margins))
+            return 2
+        data[s] = {"layer": layer, "d_model": X.shape[1], "n": len(X),
+                   "label_agreement_with_ref": float(((m > 0) == (ref_margins > 0)).mean())}
         m_shuf = rng.permutation(m)
         for r in args.ranks:
             spaces[(s, r)] = build_behavior_subspace(X, m, rank=r, n_splits=args.n_splits,
                                                      seed=args.seed)
             controls[(s, r)] = build_behavior_subspace(X, m_shuf, rank=r, n_splits=args.n_splits,
                                                        seed=args.seed)
+            fixed[(s, r)] = build_behavior_subspace(X, ref_margins, rank=r,
+                                                    n_splits=args.n_splits, seed=args.seed)
         spectra[s] = singular_spectrum(X, m, k=max(args.ranks), n_splits=args.n_splits,
                                        seed=args.seed)
         # magnitude along the rank-1 direction: H1 predicts this grows while geometry holds
@@ -170,12 +186,14 @@ def main():
     for a, b in combinations(stages, 2):
         oa, ob = registry[a].get("stage_order", 0), registry[b].get("stage_order", 0)
         for r in args.ranks:
-            for is_control, (A, B) in ((False, (spaces[(a, r)], spaces[(b, r)])),
-                                       (True, (controls[(a, r)], controls[(b, r)]))):
+            for cond, (A, B) in (("own_labels", (spaces[(a, r)], spaces[(b, r)])),
+                                 ("shuffled_floor", (controls[(a, r)], controls[(b, r)])),
+                                 ("fixed_labels", (fixed[(a, r)], fixed[(b, r)]))):
+                is_control = cond == "shuffled_floor"
                 rec = overlap_report(A, B, label_a=registry[a]["training_stage"],
                                      label_b=registry[b]["training_stage"])
                 rec.update({
-                    "experiment": EXP, "rank": r,
+                    "experiment": EXP, "rank": r, "condition": cond,
                     "pair": f"{registry[a]['training_stage']}→{registry[b]['training_stage']}",
                     "model_a": a, "model_b": b,
                     "stage_order_a": oa, "stage_order_b": ob,
@@ -185,6 +203,8 @@ def main():
                     "n_a": data[a]["n"], "n_b": data[b]["n"],
                     "mean_abs_projection_a": data[a]["mean_abs_projection"],
                     "mean_abs_projection_b": data[b]["mean_abs_projection"],
+                    "label_agreement_a": data[a]["label_agreement_with_ref"],
+                    "label_agreement_b": data[b]["label_agreement_with_ref"],
                     "effective_rank_a": effective_rank(spectra[a]),
                     "effective_rank_b": effective_rank(spectra[b]),
                     "seed": args.seed, "n_splits": args.n_splits,
@@ -195,16 +215,23 @@ def main():
     pd.DataFrame(rows).to_csv(table, index=False)
     logger.info("wrote %s", table)
 
-    print("consecutive stage pairs (real vs shuffled-label control):")
-    print(f"  {'pair':<16} {'rank':>4} {'overlap':>8} {'control':>8} {'baseline':>9} {'mean θ°':>8}")
+    def get(pair, r, cond):
+        return next(x for x in rows if x["pair"] == pair and x["rank"] == r
+                    and x["condition"] == cond)
+
+    print("consecutive stage pairs — overlap of the estimated subspaces")
+    print("  EXP-001 showed only rank 1 reproduces across data splits; read rank 1 first.")
+    print(f"\n  {'pair':<14} {'rank':>4} {'own-labels':>11} {'fixed-labels':>13} "
+          f"{'shuffled':>9} {'x floor':>8} {'mean θ°':>8}")
     for a, b in zip(stages, stages[1:]):
         pair = f"{registry[a]['training_stage']}→{registry[b]['training_stage']}"
         for r in args.ranks:
-            real = next(x for x in rows if x["pair"] == pair and x["rank"] == r and not x["is_control"])
-            ctrl = next(x for x in rows if x["pair"] == pair and x["rank"] == r and x["is_control"])
-            print(f"  {pair:<16} {r:>4} {real['projection_overlap']:>8.3f} "
-                  f"{ctrl['projection_overlap']:>8.3f} {real['random_overlap_baseline']:>9.4f} "
-                  f"{real['mean_principal_angle_deg']:>8.1f}")
+            own, fix, ctl = (get(pair, r, c) for c in ("own_labels", "fixed_labels", "shuffled_floor"))
+            ratio = own["projection_overlap"] / ctl["projection_overlap"] if ctl["projection_overlap"] > 0 else float("inf")
+            mark = " <" if r == 1 else ""
+            print(f"  {pair:<14} {r:>4} {own['projection_overlap']:>11.3f} "
+                  f"{fix['projection_overlap']:>13.3f} {ctl['projection_overlap']:>9.3f} "
+                  f"{ratio:>8.1f} {own['mean_principal_angle_deg']:>8.1f}{mark}")
 
     print("\nmagnitude along the rank-1 direction (H1: geometry held, magnitude grows):")
     for s in stages:
@@ -214,7 +241,24 @@ def main():
     if not args.no_figure:
         out = plot_from_table(table, figures_dir() / f"{EXP}_stage_principal_angles.png")
         print(f"\nfigure -> {out}")
-    print("\nH1 vs H2: read overlap AND magnitude together. See docs/research_plan.md.")
+    r1 = args.ranks[0]
+    print(f"\nH1 vs H2 at rank {r1}:")
+    for a, b in zip(stages, stages[1:]):
+        pair = f"{registry[a]['training_stage']}→{registry[b]['training_stage']}"
+        own, ctl = get(pair, r1, "own_labels"), get(pair, r1, "shuffled_floor")
+        ov, fl = own["projection_overlap"], ctl["projection_overlap"]
+        ma, mb = own["mean_abs_projection_a"], own["mean_abs_projection_b"]
+        grew = mb / ma if ma > 0 else float("nan")
+        if ov > max(0.30, fl * 3):
+            call = f"geometry PRESERVED (overlap {ov:.2f}); magnitude x{grew:.2f}  -> favours H1"
+        elif ov <= fl * 1.5:
+            call = f"geometry MOVED (overlap {ov:.2f} at the noise floor {fl:.2f}) -> favours H2"
+        else:
+            call = f"ambiguous (overlap {ov:.2f}, floor {fl:.2f})"
+        print(f"  {pair:<14} {call}")
+    print("\nH1 = the direction pre-exists and post-training amplifies it (high overlap, rising")
+    print("magnitude). H2 = post-training builds new geometry (low overlap / rotation).")
+    print("Overlap alone cannot separate them, which is why magnitude is printed too (ADR 002).")
     return 0
 
 

@@ -19,11 +19,19 @@ logger = logging.getLogger(__name__)
 
 
 def _final_token(hidden: torch.Tensor, attention_mask: Optional[torch.Tensor]) -> torch.Tensor:
-    """[B, T, D] -> [B, D] at the last *real* token (respects left/right padding)."""
+    """[B, T, D] -> [B, D] at the last *real* token, for either padding side.
+
+    The index is the last position where the mask is 1, found by flipping and taking the first
+    hit. Do NOT use `attention_mask.sum(1) - 1`: that is the RIGHT-padding formula, and this
+    project's tokenizer left-pads. Under left padding it selects a token N_pad positions too
+    early — silently, and differently for every prompt depending on how long the other prompts in
+    its batch happened to be. Only the longest prompt in each batch came out correct.
+    """
     if attention_mask is None:
         return hidden[:, -1, :]
-    idx = (attention_mask.sum(dim=1) - 1).clamp(min=0).cpu()
-    return hidden.cpu()[torch.arange(hidden.size(0)), idx]
+    mask = attention_mask.to(torch.int32)
+    idx = (mask.shape[1] - 1) - mask.flip(1).argmax(dim=1)
+    return hidden.cpu()[torch.arange(hidden.size(0)), idx.cpu()]
 
 
 class HFAdapter:
@@ -94,7 +102,18 @@ class HFAdapter:
         """
         enc = self.tokenize(texts, max_length=max_length)
         mask = enc.get("attention_mask")
-        out = self.model(**enc, output_hidden_states=True)
+
+        # We left-pad, so real tokens sit at shifted sequence positions. Rotary embeddings derive
+        # position from the index in the tensor, not from the mask, so without explicit
+        # position_ids a prompt gets DIFFERENT activations depending on how much padding happened
+        # to be in its batch. Measured before this fix: the same prompt in the same model scored
+        # cosine 0.42-0.65 against itself batched vs unbatched, when it should be 1.0. That noise
+        # propagates straight into every subspace estimate.
+        if mask is not None:
+            pos = (mask.cumsum(dim=1) - 1).clamp(min=0)
+            out = self.model(**enc, position_ids=pos, output_hidden_states=True)
+        else:
+            out = self.model(**enc, output_hidden_states=True)
         stacked = [_final_token(h, mask).float().numpy() for h in out.hidden_states[1:]]
         return np.stack(stacked, axis=1)
 
