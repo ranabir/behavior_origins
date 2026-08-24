@@ -46,14 +46,15 @@ def parse_args():
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
     p.add_argument("--device", default=None)
     p.add_argument("--overwrite", action="store_true")
+    p.add_argument("--exp", default=EXP, help="experiment id whose margins to read")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--log-level", default="INFO")
     return p.parse_args()
 
 
-def load_margins(model_name: str) -> pd.DataFrame:
+def load_margins(model_name: str, exp: str = EXP) -> pd.DataFrame:
     """The per-prompt margins written by scripts/01 — these are the probe/subspace labels."""
-    path = samples_dir() / f"{EXP}_{safe_model_name(model_name)}_margins.csv"
+    path = samples_dir() / f"{exp}_{safe_model_name(model_name)}_margins.csv"
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found. Run scripts/01_measure_stage_behavior.py first — activations "
@@ -72,7 +73,7 @@ def main():
         logger.error("not in configs/model_registry.yaml: %s", unknown)
         return 2
 
-    print(f"\n{EXP}: cache prompt-final activations for {len(args.models)} model(s)")
+    print(f"\n{args.exp}: cache prompt-final activations for {len(args.models)} model(s)")
     for m in args.models:
         e = registry[m]
         have = [s for s in ("train", "val", "test") if has_activations(m, s)]
@@ -88,7 +89,7 @@ def main():
     from src.sycophancy_data import split_dataset
 
     for model_name in args.models:
-        margins = load_margins(model_name)
+        margins = load_margins(model_name, args.exp)
         splits = dict(zip(("train", "val", "test"),
                           split_dataset(margins,
                                         train_frac=cfg["data"]["train_frac"],
@@ -117,7 +118,7 @@ def main():
                     margins=df["behavior_margin"].to_numpy(),
                     ids=df["id"].to_numpy(),
                     groups=df["subset"].to_numpy() if "subset" in df else None,
-                    meta={"experiment": EXP, "seed": args.seed,
+                    meta={"experiment": args.exp, "seed": args.seed,
                           "max_length": args.max_length,
                           "probe_position": cfg["activations"]["probe_position"],
                           "revision": registry[model_name].get("revision") or "UNPINNED",

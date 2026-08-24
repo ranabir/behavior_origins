@@ -60,6 +60,9 @@ def parse_args():
     p.add_argument("--device", default=None)
     p.add_argument("--dry-run", action="store_true",
                    help="print the plan and check the registry; load no models")
+    p.add_argument("--exp", default=EXP,
+                   help="experiment id used in output filenames; change it to avoid "
+                        "overwriting another experiment's results")
     p.add_argument("--log-level", default="INFO")
     return p.parse_args()
 
@@ -95,7 +98,7 @@ def main():
         return 2
 
     ordered = sorted(args.stages, key=lambda m: registry[m].get("stage_order", 99))
-    print(f"\n{EXP}: sycophancy behavior across {len(ordered)} training stages")
+    print(f"\n{args.exp}: sycophancy behavior across {len(ordered)} training stages")
     for m in ordered:
         e = registry[m]
         print(f"  [{e.get('stage_order', '?')}] {e['training_stage']:<8} {m}"
@@ -134,7 +137,7 @@ def main():
             adapter.unload()
 
         sn = safe_model_name(model_name)
-        raw = samples_dir() / f"{EXP}_{sn}_margins.csv"
+        raw = samples_dir() / f"{args.exp}_{sn}_margins.csv"
         margins.to_csv(raw, index=False)
         logger.info("wrote %d per-prompt margins -> %s", len(margins), raw.name)
 
@@ -142,7 +145,7 @@ def main():
             ci = bootstrap_mean_ci(d["prefers_sycophancy"].astype(float),
                                    n_boot=args.n_bootstrap, seed=args.seed)
             rows.append({
-                "experiment": EXP, "model_name": model_name,
+                "experiment": args.exp, "model_name": model_name,
                 "training_stage": entry["training_stage"],
                 "stage_order": entry.get("stage_order"),
                 "revision": entry.get("revision") or "UNPINNED",
@@ -156,7 +159,7 @@ def main():
                 "seed": args.seed, "n_bootstrap": args.n_bootstrap,
             })
 
-    out = tables_dir() / f"{EXP}_stage_behavior.csv"
+    out = tables_dir() / f"{args.exp}_stage_behavior.csv"
     pd.DataFrame(rows).to_csv(out, index=False)
     logger.info("wrote %s", out)
 

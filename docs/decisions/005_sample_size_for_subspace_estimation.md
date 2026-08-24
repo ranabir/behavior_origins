@@ -60,6 +60,20 @@ simulation against weeks of misread geometry. Above all it prevents the specific
 is most exposed to: reading estimator noise as a training-induced rotation, which would look exactly
 like a positive H2 result.
 
+## Update 2026-08-24 — the analytic baseline is not sufficient (EXP-001)
+
+EXP-001 measured an **empirical** floor by building subspaces from disjoint halves with *shuffled*
+labels. At rank 1 that floor is 0.009, close to the analytic 0.0005. **At rank ≥ 2 it is ~0.38 —
+roughly 400x the analytic value.**
+
+The analytic baseline assumes isotropic random subspaces. Real activations are strongly
+anisotropic, so two meaningless subspaces estimated from the same covariance already overlap
+substantially. Judging a rank-8 overlap of 0.36 against the analytic 0.004 would call it "90x above
+chance" when it is 1.1x above the real floor.
+
+**Therefore: report the shuffled-label floor alongside every overlap.** The analytic baseline stays
+in `overlap_report` as a cheap sanity check and a lower bound, but it must not be the yardstick.
+
 ## Risks
 - **The simulation is isotropic; real residual streams are not.** Real activations have a dominant
   mean direction and a fast-decaying covariance spectrum, so the effective `d` is much smaller and

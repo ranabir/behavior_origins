@@ -43,6 +43,20 @@ different things at rank 2 in 2048 dims and at rank 8 in 128 dims. `overlap_repo
 returns `random_overlap_baseline` and `overlap_over_baseline` in every row, and no overlap number is
 to be quoted without them. This is why `random_overlap_baseline` is unit-tested against simulation.
 
+## Update 2026-08-24 — the analytic baseline is not sufficient (EXP-001)
+
+EXP-001 measured an **empirical** floor by building subspaces from disjoint halves with *shuffled*
+labels. At rank 1 that floor is 0.009, close to the analytic 0.0005. **At rank ≥ 2 it is ~0.38 —
+roughly 400x the analytic value.**
+
+The analytic baseline assumes isotropic random subspaces. Real activations are strongly
+anisotropic, so two meaningless subspaces estimated from the same covariance already overlap
+substantially. Judging a rank-8 overlap of 0.36 against the analytic 0.004 would call it "90x above
+chance" when it is 1.1x above the real floor.
+
+**Therefore: report the shuffled-label floor alongside every overlap.** The analytic baseline stays
+in `overlap_report` as a cheap sanity check and a lower bound, but it must not be the yardstick.
+
 ## Risks
 - Mean cos²θ can hide a bimodal angle distribution: one perfectly shared direction and one
   orthogonal direction averages to 0.5, the same as two directions at 45°. **Mitigation:** the full
