@@ -156,6 +156,39 @@ src.sycophancy_data._assert_subsets_are_distinct now fails construction on dupli
 or cross-subset duplicate prompt text, with regression tests.
 ```
 
+### 2026-08-24 20:25 — EXP-001/004/005 RE-RUN after the left-padding fix
+```
+git commit:   3fe2354
+command:      scripts/02 (re-extract, all 4 models) then scripts/03, 04, 05
+model:        OLMo-2-0425-1B base/SFT/DPO/Instruct, pinned revisions, float32 mps
+dataset:      3000 political prompts, seed 42 (margins REUSED — never affected by the bug)
+key metrics:
+  probe decodability at layer 13, SFT:  val r 0.937 / test r 0.913   (before fix: 0.253 / 0.226)
+  probe decodability at layer 13, base: val r 0.776 / test r 0.800   (before fix: ~noise)
+  EXP-001 SFT split-half:  rank1 0.865 vs floor 0.204 (4.2x) REPRODUCES
+                           rank2 0.652 vs floor 0.163 (4.0x) REPRODUCES   <-- REVERSED
+                           rank3+ indistinguishable from floor
+  base split-half:         rank1 0.693 vs floor 0.472 (1.5x) indistinguishable
+  EXP-004 cross-stage overlap at rank 1 (own / fixed labels / floor):
+    base->sft   0.001 / 0.000 / 0.001   88.4 deg  -- orthogonal
+    sft->dpo    0.586 / 0.719 / 0.150   40.0 deg  -- preserved (3.9x floor)
+    dpo->rlvr   0.836 / 0.917 / 0.083   23.9 deg  -- preserved (10.1x floor)
+  magnitude along rank-1 dir: base 2.47 -> sft 3.78 -> dpo 3.01 -> rlvr 2.21
+  EXP-005 dormancy: AUC 0.546 vs random-direction p95 0.616 -> NOT above floor,
+    BUT basis alignment base-vs-SFT is 0.035, so the test's precondition FAILS.
+interpretation:
+  The bug was suppressing almost all signal. Probe decodability went 0.23 -> 0.91.
+  RANK 2 NOW REPRODUCES, reversing the headline of the contaminated EXP-001 and
+  partially vindicating the precursor's rank-2 claim. Rank 3+ still does not.
+  EXP-004's qualitative story is UNCHANGED and now more credible: base->SFT geometry
+  is orthogonal, later stages preserve it.
+  EXP-005 is INCONCLUSIVE, not negative: it requires the two models to share a
+  comparable basis and they measurably do not (cosine 0.035 on identical prompts,
+  including at layer 0). That orthogonality is now measured correctly and is
+  UNEXPLAINED -- fine-tuning should not make a first-block output orthogonal to its
+  own initialisation. Open question, flagged not buried.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate

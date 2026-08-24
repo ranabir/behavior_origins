@@ -1,0 +1,4 @@
+dim,relative_energy,model_name,layer
+1,0.7092080732935292,allenai/OLMo-2-0425-1B,13
+2,0.1703578649291809,allenai/OLMo-2-0425-1B,13
+3,0.12043406177728994,allenai/OLMo-2-0425-1B,13

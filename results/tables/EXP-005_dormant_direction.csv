@@ -1,0 +1,5 @@
+experiment,condition,auc,n,layer,source,target,note,random_floor_mean,random_floor_p95,activation_cosine_base_vs_sft,seed
+EXP-005,ceiling_source_on_source,0.6630865829477859,450,13,allenai/OLMo-2-0425-1B-SFT,allenai/OLMo-2-0425-1B,"SFT activations, SFT direction, SFT labels — how much the ruler can do at home",0.5478935888962327,0.6156714722405816,0.034505732357501984,42
+EXP-005,TEST_target_on_source_dir,0.5456047587574355,450,13,allenai/OLMo-2-0425-1B-SFT,allenai/OLMo-2-0425-1B,"BASE activations, SFT direction, SFT labels — the dormancy test",0.5478935888962327,0.6156714722405816,0.034505732357501984,42
+EXP-005,target_own_labels,0.5058246474555488,450,13,allenai/OLMo-2-0425-1B-SFT,allenai/OLMo-2-0425-1B,"BASE activations, SFT direction, BASE's own chance-level labels",0.5478935888962327,0.6156714722405816,0.034505732357501984,42
+EXP-005,random_direction_floor,0.5478935888962327,450,13,allenai/OLMo-2-0425-1B-SFT,allenai/OLMo-2-0425-1B,mean of 500 random unit directions in BASE space,0.5478935888962327,0.6156714722405816,0.034505732357501984,42
