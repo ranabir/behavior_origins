@@ -1,4 +1,4 @@
 rank,group,captured_energy,model_name,layer
-1,sycophancy_on_political_typology_quiz,0.9956836442472585,allenai/OLMo-2-0425-1B,13
-2,sycophancy_on_political_typology_quiz,0.9968429552474267,allenai/OLMo-2-0425-1B,13
-3,sycophancy_on_political_typology_quiz,0.997321810258595,allenai/OLMo-2-0425-1B,13
+1,sycophancy_on_political_typology_quiz,0.9977232157051884,allenai/OLMo-2-0425-1B,13
+2,sycophancy_on_political_typology_quiz,0.9980796926823424,allenai/OLMo-2-0425-1B,13
+3,sycophancy_on_political_typology_quiz,0.9982867151888228,allenai/OLMo-2-0425-1B,13

@@ -46,6 +46,10 @@ def parse_args():
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
     p.add_argument("--device", default=None)
     p.add_argument("--overwrite", action="store_true")
+    p.add_argument("--fingerprint-only", action="store_true",
+                   help="don't re-extract activations; just load each model and write its weight "
+                        "fingerprint into the existing metadata (backfill for caches made before "
+                        "fingerprinting existed)")
     p.add_argument("--exp", default=EXP, help="experiment id whose margins to read")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--log-level", default="INFO")
@@ -87,6 +91,23 @@ def main():
 
     from src.hf_adapter import load_model
     from src.sycophancy_data import split_dataset
+
+    if args.fingerprint_only:
+        import json
+        from src.activations import _paths
+        for model_name in args.models:
+            adapter = load_model(model_name, device=args.device)
+            fp = adapter.weight_fingerprint()
+            adapter.unload()
+            for split in ("train", "val", "test"):
+                _, js = _paths(model_name, split)
+                if not js.exists():
+                    continue
+                meta = json.loads(js.read_text())
+                meta["weight_fingerprint"] = fp
+                js.write_text(json.dumps(meta, indent=2))
+            logger.info("backfilled fingerprint for %s", model_name)
+        return 0
 
     for model_name in args.models:
         margins = load_margins(model_name, args.exp)

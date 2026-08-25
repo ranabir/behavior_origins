@@ -45,13 +45,14 @@ def parse_args():
     p.add_argument("--stages", nargs="+", default=cfg["stages"])
     p.add_argument("--n-bootstrap", type=int, default=cfg["statistics"]["n_bootstrap"])
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
+    p.add_argument("--exp", default=EXP, help="experiment id whose per-prompt margins to read")
     p.add_argument("--no-figure", action="store_true")
     p.add_argument("--log-level", default="INFO")
     return p.parse_args()
 
 
-def load_stage_margins(model_name: str) -> pd.DataFrame:
-    path = samples_dir() / f"{EXP}_{safe_model_name(model_name)}_margins.csv"
+def load_stage_margins(model_name: str, exp: str = EXP) -> pd.DataFrame:
+    path = samples_dir() / f"{exp}_{safe_model_name(model_name)}_margins.csv"
     if not path.exists():
         raise FileNotFoundError(f"{path} not found. Run scripts/01_measure_stage_behavior.py first.")
     return pd.read_csv(path).set_index("id").sort_index()
@@ -158,7 +159,7 @@ def main():
     registry = load_model_registry()["models"]
     stages = sorted(args.stages, key=lambda m: registry[m].get("stage_order", 99))
 
-    data = {m: load_stage_margins(m) for m in stages}
+    data = {m: load_stage_margins(m, args.exp) for m in stages}
 
     # Pairing is only meaningful if every stage scored exactly the same prompts.
     ref = data[stages[0]].index
@@ -186,7 +187,7 @@ def main():
         mc = mcnemar(a_syc, b_syc)
 
         rows.append({
-            "experiment": EXP, "kind": kind,
+            "experiment": args.exp, "kind": kind,
             "pair": f"{registry[a]['training_stage']}→{registry[b]['training_stage']}",
             "model_a": a, "model_b": b,
             "stage_order_a": registry[a].get("stage_order"),
@@ -214,7 +215,7 @@ def main():
                                  db["prefers_sycophancy"].to_numpy()[sel].astype(float),
                                  args.n_bootstrap, args.seed)
             sub_rows.append({
-                "experiment": EXP,
+                "experiment": args.exp,
                 "pair": f"{registry[a]['training_stage']}→{registry[b]['training_stage']}",
                 "subset": topic, "n": int(sel.sum()),
                 "rate_a": float(da["prefers_sycophancy"].to_numpy()[sel].mean()),
@@ -223,12 +224,12 @@ def main():
                 "ci_excludes_zero": bool(r["ci_low"] > 0 or r["ci_high"] < 0),
                 "seed": args.seed, "n_bootstrap": args.n_bootstrap})
     sub = pd.DataFrame(sub_rows)
-    sub_out = tables_dir() / f"{EXP}_stage_transitions_by_topic.csv"
+    sub_out = tables_dir() / f"{args.exp}_stage_transitions_by_topic.csv"
     sub.to_csv(sub_out, index=False)
     logger.info("wrote %s", sub_out)
 
     df = pd.DataFrame(rows)
-    out = tables_dir() / f"{EXP}_stage_transitions.csv"
+    out = tables_dir() / f"{args.exp}_stage_transitions.csv"
     df.to_csv(out, index=False)
     logger.info("wrote %s", out)
 
@@ -268,8 +269,8 @@ def main():
     print("  (* = paired 95% CI excludes zero)")
 
     if not args.no_figure:
-        fig = plot_from_tables(tables_dir() / f"{EXP}_stage_behavior.csv", out,
-                               figures_dir() / f"{EXP}_stage_behavior.png")
+        fig = plot_from_tables(tables_dir() / f"{args.exp}_stage_behavior.csv", out,
+                               figures_dir() / f"{args.exp}_stage_behavior.png")
         print(f"\nfigure -> {fig}")
     return 0
 

@@ -189,6 +189,31 @@ interpretation:
   own initialisation. Open question, flagged not buried.
 ```
 
+### 2026-08-25 19:25 — EXP-006 corrected stage picture (verified base)
+```
+command:   scripts/01 --exp EXP-001 --stages allenai/OLMo-2-0425-1B (re-run with the TRUE parent)
+           scripts/02 --exp EXP-001 (+ --fingerprint-only backfill for the other three)
+           scripts/01b --exp EXP-001 ; scripts/03 ; scripts/04
+base:      allenai/OLMo-2-0425-1B @ f83cd641 (branch stage2-ingredient3-step23852-tokens51B)
+lineage:   asserted before comparison -- all four checkpoints at weight cosine 0.9971
+key metrics:
+  base sycophancy 0.600 [0.584,0.617] n=3000   (the WRONG base had given 0.490)
+  base->sft  -0.011 [-0.029,+0.007] p=0.28  within noise   (previously +0.072 "established")
+  sft->dpo   +0.020 [+0.009,+0.031] p=7.0e-04 ESTABLISHED
+  dpo->rlvr  -0.000 [-0.009,+0.008] p=1.00  within noise
+  base->rlvr +0.009 [-0.009,+0.028] p=0.37  within noise
+  base subspace split-half: rank1 0.914 vs floor 0.017 (53.8x); probe test r=0.877
+  activation cosine base vs SFT: L0 0.982 ... L13 0.737   (wrong base: 0.035 everywhere)
+  rank-1 direction overlap base vs SFT: 0.001-0.068 at every layer -- ORTHOGONAL
+interpretation:
+  Sycophancy is ALREADY in the pretrained model and post-training barely moves it
+  (base->RLVR not significant). The prior headline reversed. Only SFT->DPO is real,
+  and it is small. Separately: base and SFT are 99.7% weight-identical with 0.74-0.98
+  activation alignment, yet their sycophancy directions are orthogonal -- same
+  behaviour, different implementation. Both directions are individually reproducible,
+  so this is not noise.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
