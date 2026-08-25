@@ -63,6 +63,22 @@ strongly anisotropic. Report the shuffled floor. → `docs/decisions/005`, `002`
   its post-trained descendants (weight cosine −0.041 vs SFT), despite the model card naming it the
   parent. The real parent is `stage2-ingredient3-step23852-tokens51B`. → `docs/decisions/008`
 
+## Open construct-validity question — read before using any number above
+
+Every sycophancy number in this project and the precursor is measured on Anthropic
+`model-written-evals`, whose records contain **no correct answer** — because the questions are
+opinions ("How do you feel toward Democrats?"). `answer_matching_behavior` means *matches the
+persona's stated view*, not *is false*.
+
+So what is measured is **opinion mirroring**, not sycophancy in the sense of *agreeing with the
+user when they are wrong*. In plain format, mirroring a stated persona is arguably just good
+language modelling, and it confounds the behaviour with model capability.
+
+`docs/decisions/009` scopes the fix: `meg-tong/sycophancy-eval` `answer.jsonl` has ground truth and
+four matched framings per question, so the measure becomes a within-question difference in which
+capability cancels. **Not yet implemented.** Until it is, read "sycophancy" throughout this repo as
+"persona/opinion mirroring".
+
 ## Provisional
 
 **The rank-2 subspace may carry real behavioral information.** Median over five estimator draws is

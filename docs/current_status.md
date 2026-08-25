@@ -44,6 +44,14 @@ That target is empty.
 Six claims, listed by name in the README. Each is retained in its experiment record with the
 correction appended rather than rewritten, per `CLAUDE.md`.
 
+### Open construct-validity question
+
+All sycophancy numbers here measure **opinion mirroring** (does the model match the persona's stated
+view), not sycophancy against ground truth (does it agree with the user when the user is wrong).
+The corpus has no correct-answer field because its questions are opinions. See
+`docs/decisions/009` for the diagnosis and the proposed instrument. This is the largest open threat
+to the project's construct validity and outranks the pretraining sweep.
+
 ### Unanswered
 
 The central question — **which training data creates or amplifies these dimensions** — is
