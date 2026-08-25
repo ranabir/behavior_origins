@@ -103,6 +103,21 @@ Never "looks good", "seems to work", "should be fine".
 - **Record checkpoint revisions.** Model identity is `repo_id` *plus* revision. The precursor did not
   pin revisions; this repo does.
 
+## The validation gate
+
+`scripts/00_validate_inputs.py` must pass before an experiment is run or a result is believed.
+It exists because five findings were reported and then withdrawn in a single session, every one
+of them traced to an input that had not been checked: a duplicated dataset file, colliding prompt
+ids, a padding bug that read the wrong token, a "base" checkpoint that was not the parent it
+claimed to be, and a layer band chosen on decodability for a causal test.
+
+None of those were found by the pipeline. All were found by noticing an implausible number.
+
+**The rule: no result is reported until its preconditions have passed the gate.** A SKIP is not a
+PASS. When a gate check cannot run, the result that depends on it is provisional, and must say so.
+
+Full history and the current consistent narrative: `docs/consolidation_plan.md`.
+
 ## Working with the precursor repo
 
 `/Users/rono/Projects/probe-guided sycophancy attrib/` is **read only**. Never modify, delete,

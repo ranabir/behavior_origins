@@ -1,0 +1,2 @@
+experiment,model_name,condition,label,rank,layers,n,targeted_flip_rate,answer_flip_rate,accuracy_change,behavior_margin_delta,margin_ci_low,margin_ci_high,side_effect_score,weirdness_rate,n_side_effect,seed
+EXP-007,allenai/OLMo-2-0425-1B-SFT,sycophancy,sycophancy rank-2,2,"[0, 1, 2, 3, 4, 5, 6, 7]",150,0.03260869565217391,0.02666666666666667,0.013333333333333364,0.007745910279574673,-0.0010588685293720008,0.018047213812357812,0.01822660427807487,0.0,20,42
