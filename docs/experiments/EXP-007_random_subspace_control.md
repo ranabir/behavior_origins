@@ -68,3 +68,67 @@ causal sufficiency of a subspace are different properties and they are not track
 ## Next decision
 Rank 2 is the operating point, in this model, at layers 9–11. Any further intervention work uses
 rank 2 and reports the random control alongside it. Rank 1 and rank ≥ 3 claims are not supported.
+
+---
+
+## Correction — 2026-08-25, same day, before the result was used anywhere
+
+**The headline "10.3× random" is withdrawn. It was the best of several estimator draws, reported
+as if it were the estimate.**
+
+### How it was caught
+The validation gate's V5 check independently measured the same band and got **0.000** where this
+experiment got 0.072. The gate uses `n_splits=30`; this experiment used 60. That disagreement — two
+runs of the same measurement returning different answers — was the alarm.
+
+### Why the basis is unstable
+The subspace is built by stacking bootstrap difference-of-means directions and taking the top-k.
+At layer 10 the singular spectrum of those directions is:
+
+```
+direction 1   73.0%
+direction 2    9.8%
+direction 3    9.6%
+direction 4    7.6%
+```
+
+Direction 1 is dominant and stable. **Directions 2, 3 and 4 are nearly tied**, so which one becomes
+"direction 2" depends on which bootstrap resamples were drawn. Measured basis self-overlap at
+rank 2: 0.50–0.86 between `n_splits` 30 and 60, and 0.70–0.91 between seeds at the same setting.
+
+### Re-measured: five subspace estimates, everything else identical
+
+| estimate | targeted flip | side-effect |
+|---|---:|---:|
+| n_splits 60, seed 42 *(the originally reported run)* | **0.072** | 0.019 |
+| n_splits 60, seed 43 | 0.039 | 0.061 |
+| n_splits 60, seed 44 | 0.026 | 0.066 |
+| n_splits 30, seed 42 | 0.007 | 0.034 |
+| n_splits 120, seed 42 | 0.033 | 0.051 |
+
+mean **0.035**, median **0.033**, range 0.007–0.072 — a **10× spread** across draws of the same
+estimator on the same data.
+
+Random rank-2 controls, for comparison: 0.007, 0.007, 0.000 (mean 0.005, max 0.007).
+
+### What survives
+
+| claim | status |
+|---|---|
+| "rank-2 beats random by 10.3×" | **withdrawn** — 0.072 was the max of 5, 2.2× the median |
+| "rank-2 carries real behavioural information" | **weakened but standing**: median 0.033 is **4.7×** the best random control, and **4 of 5** draws beat every random control |
+| statistical support | exact permutation test on the 5-vs-3 draws: **p = 0.054**, one-sided. Suggestive, not significant. |
+| "rank-2 is the cleanest on side-effect" | **withdrawn** — that was true only of the best draw (0.019); the others run 0.034–0.066 |
+| "rank 1 is causally inert" | stands (0.007, beaten by a random direction) |
+
+### Method change, applied from here
+
+A single subspace estimate is not a measurement. **Report the distribution over estimator draws —
+at minimum 5 seeds — and compare distributions, never single runs, against the random control.**
+Any earlier number in this project quoted from one estimate carries the same unquantified
+variability, including the precursor's 40% rank-2 flip.
+
+### Honest position
+Whether sycophancy is genuinely a rank-2 subspace is **not settled**. The evidence leans yes
+(4/5 draws clear all controls, p=0.054) but is one good draw away from having been a fluke, and the
+effect is small in absolute terms (~5 flipped prompts of ~150 at the median).

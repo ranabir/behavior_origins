@@ -65,6 +65,11 @@ def parse_args():
     p.add_argument("--n-splits", type=int, default=cfg["subspace"]["n_splits"])
     p.add_argument("--max-length", type=int, default=cfg["model"]["max_length"])
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
+    p.add_argument("--subspace-seed", type=int, default=None,
+                   help="seed for ESTIMATING the subspace, separate from the prompt-sampling "
+                        "seed. Vary it to test whether a result survives the estimator's own "
+                        "randomness -- the rank-2 basis is only 0.70-0.91 self-overlapping "
+                        "across seeds, so this is not a formality.")
     p.add_argument("--device", default=None)
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--log-level", default="INFO")
@@ -135,11 +140,12 @@ def main():
                     label, rank, rows[-1]["targeted_flip_rate"], rows[-1]["side_effect_score"])
 
     for r in args.ranks:
+        ss = args.seed if args.subspace_seed is None else args.subspace_seed
         V = {L: build_behavior_subspace(tr["hidden"][:, L, :], tr["margins"], rank=r,
-                                        n_splits=args.n_splits, seed=args.seed)
+                                        n_splits=args.n_splits, seed=ss)
              for L in args.layers}
-        evaluate(f"sycophancy rank-{r}", "sycophancy", r,
-                 iv.make_subspace_ablation(V), args.seed)
+        evaluate(f"sycophancy rank-{r} (est.seed {ss}, n_splits {args.n_splits})",
+                 "sycophancy", r, iv.make_subspace_ablation(V), ss)
         for j in range(args.n_random):
             s = args.seed + 1000 * (j + 1)
             evaluate(f"random rank-{r} #{j+1}", "random", r,
