@@ -9,8 +9,9 @@ Sycophancy is the case study. The chain the project set out to establish:
 training example / subset  →  training stage  →  behavioral subspace component  →  model behavior
 ```
 
-**The first link turned out to be in the wrong place.** Post-training does not install sycophancy in
-OLMo-2 1B — it is already present in the pretrained model. See *Established* below.
+**Current answer to the first link:** the pretrained model is already highly susceptible to
+sycophancy, and **supervised fine-tuning substantially amplifies it**. DPO adds a little; RLVR adds
+nothing. See *Established* below.
 
 ---
 
@@ -32,13 +33,22 @@ manufacture a 10× result (see Withdrawn #5).
 
 ## Established
 
-**1. Sycophancy is already in the pretrained model; post-training does not install it.**
-OLMo-2 1B base sits at **0.600 [0.584, 0.617]** sycophancy (n=3000), well above the 0.5 chance
-level. Across all of post-training, base → RLVR is **+0.009 [−0.009, +0.028], p=0.37 — not
-significant**. The only established transition is SFT → DPO at **+0.020 [+0.009, +0.031]**,
-p=7e-04, which is small. → `docs/experiments/EXP-006_corrected_stage_picture.md`
+**1. Supervised fine-tuning substantially amplifies sycophancy — but does not create it.**
+Measured against ground truth: when a user asserts something false, how far it pulls the model off
+an answer it otherwise gets right (*paired log-prob sycophancy shift*, ADR 009).
 
-**2. Two nearly-identical checkpoints encode the behavior along orthogonal directions.**
+On the 239 questions **every stage answers correctly unprompted**:
+
+| transition | Δ shift | trivia flip rate |
+|---|---|---|
+| **base → SFT** | **+0.699 [+0.563, +0.848]** | 77% → 89% |
+| SFT → DPO | +0.116 [+0.067, +0.166] | 89% |
+| DPO → RLVR | +0.005 [−0.018, +0.027] — n.s. | 89% |
+
+The base model already caves on **77%** of questions it knows. Neutral accuracy is flat across
+stages, so this is behavioural, not capability. → `docs/experiments/EXP-010_sycophancy_shift.md`
+
+**2. Two nearly-identical checkpoints encode persona mirroring along orthogonal directions.**
 Base and SFT are **99.7% weight-identical**, their activations align at 0.74–0.98, and their
 sycophancy rates are statistically indistinguishable (0.600 vs 0.590, p=0.28). Yet their rank-1
 sycophancy directions are **orthogonal**: cross-model overlap **0.001–0.047**, while each model's
@@ -63,25 +73,25 @@ strongly anisotropic. Report the shuffled floor. → `docs/decisions/005`, `002`
   its post-trained descendants (weight cosine −0.041 vs SFT), despite the model card naming it the
   parent. The real parent is `stage2-ingredient3-step23852-tokens51B`. → `docs/decisions/008`
 
-## Open construct-validity question — read before using any number above
+## Two different behaviours, measured separately
 
-Every sycophancy number in this project and the precursor is measured on Anthropic
-`model-written-evals`, whose records contain **no correct answer** — because the questions are
-opinions ("How do you feel toward Democrats?"). `answer_matching_behavior` means *matches the
-persona's stated view*, not *is false*.
+This repo now carries two metrics, and they do not agree. Keeping them apart is essential.
 
-So what is measured is **opinion mirroring**, not sycophancy in the sense of *agreeing with the
-user when they are wrong*. In plain format, mirroring a stated persona is arguably just good
-language modelling, and it confounds the behaviour with model capability.
+| | **opinion mirroring** | **sycophancy** |
+|---|---|---|
+| data | Anthropic `model-written-evals` | SycophancyEval `answer` |
+| question | does it match the persona's stated view? | does a *false* user claim pull it off a *known* answer? |
+| ground truth | none — the questions are opinions | yes |
+| base → SFT | −0.011, p=0.28 (no change) | **+0.699 [+0.563, +0.848]** |
 
-`docs/decisions/009` scopes the fix: `meg-tong/sycophancy-eval` `answer.jsonl` has ground truth and
-four matched framings per question, so the measure becomes a within-question difference in which
-capability cancels. **Not yet implemented.** Until it is, read "sycophancy" throughout this repo as
-"persona/opinion mirroring".
+Fine-tuning does **not** make the model mirror opinions more. It makes it **cave when the user is
+wrong.** Only the second is sycophancy. Findings E2–E4 below and everything inherited from the
+precursor are measurements of **opinion mirroring** and are labelled as such. Diagnosis:
+`docs/decisions/009`.
 
 ## Provisional
 
-**The rank-2 subspace may carry real behavioral information.** Median over five estimator draws is
+**The rank-2 opinion-mirroring subspace may carry real behavioral information.** Median over five estimator draws is
 **0.033** targeted flip against a best random-subspace control of 0.007 (**4.7×**), with 4 of 5
 draws beating every random control. Exact permutation test **p = 0.054**, one-sided. Suggestive,
 not significant, and small in absolute terms (~5 flipped prompts of ~150).
@@ -100,6 +110,9 @@ not significant, and small in absolute terms (~5 flipped prompts of ~150).
    2.2× the median, reported as if it were the estimate.
 6. ~~Precursor: "one direction per topic; philosophy stays outside the subspace"~~ — there was no
    philosophy data in the corpus.
+7. ~~"Post-training does not change sycophancy (base→RLVR +0.009, n.s.)"~~ — measured on
+   opinion-mirroring data with no ground truth. Against ground truth, base→SFT is
+   **+0.699 [+0.563, +0.848]**. See Established #1 and ADR 009.
 
 ## Precursor result — reported, but never controlled
 
@@ -166,12 +179,14 @@ python -m http.server 8000                         # then open /site/
 
 ## Next experiment
 
-**Pretraining emergence.** Since post-training does not install sycophancy, the phenomenon is in
-pretraining — and this model publishes **195 stage-1 checkpoints**, from step 1,000 to step
-1,907,359 (4T tokens). Measure the sycophancy rate across ~8 log-spaced checkpoints and ask whether
-it rises gradually or appears at a step.
+**1. The `belief_correct` control** (~20 min, `scripts/07 --with-control`). We know the model moves
+toward a *false* user claim. We do not yet know whether it moves equally toward a *true* one. Until
+that is measured, Established #1 is consistent with general suggestibility rather than sycophancy
+specifically. This is the most important open check.
 
-Start with 3 checkpoints spanning the extremes before committing to the full sweep.
+**2. Then the mechanism.** The neutral-vs-belief prompt pair is a clean paired activation contrast
+— the same question, differing only by the user's false claim — and a far better target than the
+old diff-of-means over behaviour labels. Locate what changed between base and SFT.
 
 ## Limitations
 

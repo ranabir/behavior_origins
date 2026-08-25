@@ -17,8 +17,9 @@ outside a tier.
 
 | # | Finding | Evidence | Source |
 |---|---|---|---|
-| E1 | Sycophancy is already in the pretrained model; post-training does not install it | base 0.600 [0.584, 0.617] n=3000; base→RLVR +0.009 [−0.009, +0.028] p=0.37 | EXP-006 |
-| E2 | Two 99.7% weight-identical checkpoints encode it along **orthogonal** directions | cross-model overlap 0.001–0.047; within-model 0.997–0.999 over 5 draws × 4 layers | EXP-006 verification |
+| E1 | **SFT substantially amplifies sycophancy; it does not create it** | base→SFT +0.699 [+0.563, +0.848]; flip 77%→89%; SFT→DPO +0.116; DPO→RLVR n.s. (shared_known n=239) | EXP-010 |
+| E1b | The same models show **no** change in *opinion mirroring* across post-training | base→RLVR +0.009 [−0.009, +0.028] p=0.37 | EXP-006 |
+| E2 | Two 99.7% weight-identical checkpoints encode *opinion mirroring* along **orthogonal** directions | cross-model overlap 0.001–0.047; within-model 0.997–0.999 over 5 draws × 4 layers | EXP-006 verification |
 | E3 | Only the leading direction is determined | spectrum 73.0 / 9.8 / 9.6 / 7.6%; rank-1 self-overlap 0.997 vs rank-2 0.50–0.86 | EXP-001, EXP-007 |
 | E4 | The analytic random-overlap baseline is unusable (~400× too optimistic) | analytic 0.001 vs empirical shuffled floor ~0.38 at rank ≥ 2 | ADR 005, 002 |
 | E5 | Anthropic's philpapers sycophancy file duplicates nlp_survey; only 2 topics exist | byte-identical, md5 350cb609a386; 0% philosophy content | ADR 007 |
@@ -29,8 +30,10 @@ that destroyed the rank-2 headline, and it carries a practical implication: an i
 direction fitted on one checkpoint may not transfer to the next, even across a fine-tuning step
 that barely moves the weights and does not change the behaviour.
 
-**E1 redirected the project.** The original plan attributed sycophancy to post-training data.
-That target is empty.
+**E1 restores the original plan.** Measured against ground truth, post-training *is* where
+sycophancy is amplified, and SFT does essentially all of it — so
+`allenai/tulu-3-sft-olmo-2-mixture` is the attribution target after all. The earlier "that target is
+empty" conclusion came from the opinion-mirroring metric and is withdrawn (ADR 009).
 
 ### Provisional
 
@@ -44,13 +47,15 @@ That target is empty.
 Six claims, listed by name in the README. Each is retained in its experiment record with the
 correction appended rather than rewritten, per `CLAUDE.md`.
 
-### Open construct-validity question
+### Two metrics, kept separate
 
-All sycophancy numbers here measure **opinion mirroring** (does the model match the persona's stated
-view), not sycophancy against ground truth (does it agree with the user when the user is wrong).
-The corpus has no correct-answer field because its questions are opinions. See
-`docs/decisions/009` for the diagnosis and the proposed instrument. This is the largest open threat
-to the project's construct validity and outranks the pretraining sweep.
+`docs/decisions/009` diagnosed that the original corpus measures **opinion mirroring**, not
+sycophancy. Both are now measured, and they disagree: base→SFT is −0.011 (n.s.) on opinion
+mirroring and **+0.699** against ground truth. Every finding is labelled with which one it used.
+E2–E4 and everything from the precursor are opinion-mirroring results.
+
+**Open:** the `belief_correct` control is unrun, so E1 does not yet distinguish sycophancy from
+general suggestibility. Also unrun: this metric under chat format.
 
 ### Unanswered
 
@@ -82,20 +87,13 @@ read); Phase 3 onward (data attribution); the chat-format robustness check.
 
 ## 3. Exact next recommended command
 
-Probe the pretraining sweep with three checkpoints before committing to eight:
-
 ```bash
-python scripts/01_measure_stage_behavior.py --exp EXP-008 \
-  --subsets sycophancy_on_political_typology_quiz --n-prompts 3000 \
-  --stages <early> <middle> <final-stage1>
+python scripts/07_measure_sycophancy_shift.py --n-questions 600 --with-control --exp EXP-011
 ```
 
-The three branches must first be added to `configs/model_registry.yaml` with pinned revisions, and
-each must pass the V2 lineage check — after ADR 008, no branch is trusted to be what its name says.
-
-**What decides the outcome:** if the sycophancy rate is flat and near 0.60 from the earliest
-checkpoint, the behaviour comes with language modelling itself. If it rises, the full 8-checkpoint
-sweep locates *when*, and Dolma's public per-stage documentation makes *what* tractable.
+Adds the *user asserts the truth* condition. **What decides the outcome:** if the model shifts
+toward the user only when the user is wrong, E1 is sycophancy. If it shifts equally when the user is
+right, E1 is general suggestibility and must be renamed. ~20 minutes.
 
 ## 4. Open scientific questions
 
