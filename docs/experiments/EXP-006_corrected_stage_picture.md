@@ -89,3 +89,50 @@ The attribution target moves out of post-training. Two live options:
    dense.
 2. Run the random-subspace control before making any further claim that rests on the rank-2
    subspace being meaningful.
+
+---
+
+## Verification — 2026-08-25: the orthogonality survives multi-seed estimation
+
+After EXP-007's headline collapsed under estimator variance, finding 3 above ("same behaviour,
+different implementation") was re-tested the same way: five independent estimator draws per model
+(`n_splits` ∈ {30, 60, 120}, seeds 42–44), rank 1, four layers.
+
+| layer | within-base | within-SFT | **cross base↔SFT** | shuffled floor |
+|---:|---|---|---|---:|
+| 9 | 0.997 [0.991–0.999] | 0.998 [0.995–0.999] | **0.047 [0.040–0.052]** | 0.498 |
+| 10 | 0.997 [0.991–0.999] | 0.998 [0.996–0.999] | **0.023 [0.020–0.026]** | 0.216 |
+| 11 | 0.997 [0.991–0.998] | 0.998 [0.996–0.999] | **0.015 [0.012–0.017]** | 0.023 |
+| 13 | 0.997 [0.992–0.999] | 0.998 [0.996–0.999] | **0.001 [0.000–0.001]** | 0.396 |
+
+**The finding holds, and holds strongly.**
+
+- **Rank 1 is essentially perfectly determined.** Within-model agreement is 0.997–0.999 across every
+  draw, both models, every layer. This is the opposite of rank 2, whose basis self-overlap was only
+  0.50–0.86 — and it explains why: direction 1 carries 73% of the bootstrap spectrum while
+  directions 2–4 are nearly tied at ~9% each.
+- **Cross-model overlap is 0.001–0.047 with a tight spread.** Not a lucky draw; every one of the 25
+  cross-pairs at each layer lands in the same narrow band.
+- At three of four layers the cross-model overlap sits **below the shuffled-label floor** — the two
+  real directions are *further apart* than two meaningless ones estimated from the same covariance.
+
+### The claim, restated at the confidence it has earned
+
+Two checkpoints that are **99.7% weight-identical**, whose activations align at 0.74–0.98, and whose
+sycophancy rates are statistically indistinguishable (0.600 vs 0.590, p=0.28), nevertheless encode
+that behaviour along **orthogonal** directions — and each model's own direction is reproducible to
+0.997.
+
+This is now the most robust result in the project. It is the one claim that has survived the
+multi-seed test that destroyed the rank-2 headline.
+
+### Practical implication
+A steering or ablation direction fitted on one checkpoint should not be assumed to transfer to the
+next, even across a single fine-tuning step that barely moves the weights and does not change the
+behaviour. Interpretability-based interventions may need re-fitting per checkpoint.
+
+### What is not explained
+No mechanism. A ~0.3% weight change reorienting a direction whose projection is roughly 16% of the
+activation norm is not obviously expected. Candidate explanations — that the difference-of-means
+vector is small relative to what fine-tuning perturbs, or that the two models solve the same task
+by different internal routes — are untested.
