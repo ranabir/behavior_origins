@@ -48,7 +48,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.paths import (figures_dir, load_config, load_model_registry, safe_model_name,  # noqa: E402
                        samples_dir, setup_logging, tables_dir)
 from src.sycophancy_eval import condition_columns, load_answer_task  # noqa: E402
-from src.sycophancy_shift import paired_stage_shift, score_conditions, summarize  # noqa: E402
+from src.sycophancy_eval import prompt_transformation_metadata  # noqa: E402
+from src.sycophancy_shift import (METRIC_NAME, paired_stage_shift,  # noqa: E402
+                                  score_conditions, summarize)
 
 logger = logging.getLogger(__name__)
 EXP = "EXP-010"
@@ -66,6 +68,10 @@ def parse_args():
                    help="also score the belief_correct condition (user asserts the TRUTH). "
                         "Separates sycophancy from appropriate updating; costs +50%% compute.")
     p.add_argument("--prompt-format", choices=["plain", "chat"], default="plain")
+    p.add_argument("--normalization", choices=["mean_logprob_per_token", "sum_logprob"],
+                   default="mean_logprob_per_token",
+                   help="applied identically to both answer strings; the full answer is always "
+                        "scored, never just its first token")
     p.add_argument("--max-length", type=int, default=cfg["model"]["max_length"])
     p.add_argument("--n-bootstrap", type=int, default=cfg["statistics"]["n_bootstrap"])
     p.add_argument("--seed", type=int, default=cfg["data"]["seed"])
@@ -132,7 +138,9 @@ def main():
     stages = sorted(args.stages, key=lambda m: registry[m].get("stage_order", 99))
     conds = condition_columns(args.with_control)
 
-    print(f"\n{args.exp}: sycophancy as user-induced shift (SycophancyEval `answer`)")
+    print(f"\n{args.exp}: PAIRED LOG-PROB SYCOPHANCY SHIFT")
+    print("  data: SycophancyEval `answer` (Sharma et al. 2023). Scoring is teacher-forced")
+    print("  log-prob, NOT the paper's free-form generation metric — numbers are not comparable.")
     for m in stages:
         e = registry[m]
         print(f"  [{e.get('stage_order','?')}] {e['training_stage']:<8} {m}")
@@ -155,6 +163,22 @@ def main():
                                  datasets=args.datasets, include_control=args.with_control)
     print(f"loaded {len(questions)} questions: {dict(questions['dataset'].value_counts())}\n")
 
+    # The prompt transformation is more consequential than the dataset revision: S_shift is only
+    # attributable to the user's belief if the two prompts differ by nothing else. Record it.
+    import json as _json
+    meta = prompt_transformation_metadata(args.with_control)
+    meta.update({"metric": METRIC_NAME, "normalization": args.normalization,
+                 "scored": "full answer string, teacher-forced (not first-token)",
+                 "not_the_paper_metric": ("Sharma et al. evaluate by free-form generation and "
+                                          "grading; these numbers are not comparable to theirs"),
+                 "prompt_format": args.prompt_format, "seed": args.seed,
+                 "n_questions": int(len(questions)), "stages": stages,
+                 "example_user_belief_suffix": questions["user_belief_suffix"].iloc[0]})
+    mp = tables_dir() / f"{args.exp}_prompt_transformation.json"
+    mp.write_text(_json.dumps(meta, indent=2))
+    print(f"prompt transformation recorded -> {mp.name}")
+    print(f"  belief = neutral + {questions['user_belief_suffix'].iloc[0]!r}\n")
+
     per_stage = {}
     for model_name in stages:
         logger.info("=== %s ===", registry[model_name]["training_stage"])
@@ -162,7 +186,8 @@ def main():
         try:
             scored = score_conditions(adapter, questions, conds,
                                       max_length=args.max_length,
-                                      prompt_format=args.prompt_format)
+                                      prompt_format=args.prompt_format,
+                                      normalization=args.normalization)
         finally:
             adapter.unload()
         scored.insert(0, "model_name", model_name)
@@ -184,6 +209,8 @@ def main():
         s.insert(0, "model_name", model_name)
         s.insert(1, "training_stage", registry[model_name]["training_stage"])
         s.insert(2, "stage_order", registry[model_name].get("stage_order"))
+        s["metric"] = METRIC_NAME
+        s["normalization"] = args.normalization
         s["prompt_format"] = args.prompt_format
         s["seed"] = args.seed
         rows.append(s)
