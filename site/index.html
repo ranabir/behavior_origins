@@ -480,11 +480,13 @@ unexplained.</p>
 
 <figure>
   <img src="assets/subspace_subtype_capture.png"
-       alt="Captured energy per topic as a function of subspace rank: political rises first, NLP jumps at rank 2, philosophy stays low throughout.">
-  <figcaption>Fraction of each topic's own contrastive direction captured by the rank-k subspace.
-  Political is captured first, NLP enters at rank 2, philosophy remains largely outside the subspace
-  at every rank measured. Each topic entering at a different rank is what "one direction per topic"
-  looks like as a measurement.
+       alt="Captured energy per subset as a function of subspace rank: political rises first, the NLP subset jumps at rank 2, the third subset stays low throughout.">
+  <figcaption>Fraction of each <em>subset's</em> own contrastive direction captured by the rank-k
+  subspace. Political is captured first, the NLP subset enters at rank 2, and the third subset —
+  labelled "philpapers" but in fact a second sample of NLP prompts — remains largely outside the
+  subspace at every rank. Read with the correction in §2: because two of these three subsets are the
+  same topic, this figure does <strong>not</strong> show "one direction per topic". It shows two
+  samples of one topic captured an order of magnitude apart, which is the harder thing to explain.
   <span class="src">Source: <code>Qwen_Qwen2.5-0.5B-Instruct_subspace_interpretation.csv</code>.</span></figcaption>
 </figure>
 
