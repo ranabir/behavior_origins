@@ -157,6 +157,17 @@ class HFAdapter:
         total = float(logp[pos, cont].sum().item())
         return total / cont.numel() if normalize else total
 
+    def weight_fingerprint(self, n: int = 2048) -> list:
+        """First `n` values of layer 0's query projection, as a cheap identity fingerprint.
+
+        Two checkpoints in the same fine-tuning lineage agree here at cosine ~1.0 (measured:
+        SFT->DPO = 1.0000). Unrelated models are orthogonal. Recorded alongside every activation
+        cache so that a cross-model comparison can assert the two are actually weight-related --
+        the check that would have caught ADR 008 before three experiments were built on it.
+        """
+        w = self.layers()[0].self_attn.q_proj.weight
+        return w.detach()[0, :n].float().cpu().numpy().astype(float).tolist()
+
     def unload(self) -> None:
         """Free the model — Phase 2 loads four checkpoints in sequence."""
         del self.model

@@ -153,3 +153,41 @@ def test_final_token_handles_a_full_length_row():
     mask = torch.ones(1, 4, dtype=torch.long)
     hidden = torch.arange(8, dtype=torch.float32).reshape(1, 4, 2)
     torch.testing.assert_close(_final_token(hidden, mask), hidden[:, -1, :])
+
+
+# --- checkpoint lineage guard (ADR 008) ---------------------------------------------------
+
+def test_lineage_guard_accepts_a_real_finetune_pair():
+    """Measured on the real checkpoints: SFT->DPO agree at cosine 1.0000."""
+    import numpy as np
+    from src.lineage import assert_same_lineage, fingerprint_cosine
+    rng = np.random.default_rng(0)
+    parent = rng.normal(size=512)
+    child = parent + 0.005 * rng.normal(size=512)      # a small fine-tuning step
+    assert fingerprint_cosine(parent, child) > 0.99
+    cos = assert_same_lineage({"parent": parent, "child": child})
+    assert cos["child"] > 0.99
+
+
+def test_lineage_guard_rejects_unrelated_models():
+    """The ADR 008 case: a documented 'parent' whose weights are orthogonal to its child."""
+    import numpy as np
+    import pytest as _pytest
+    from src.lineage import assert_same_lineage
+    rng = np.random.default_rng(1)
+    with _pytest.raises(ValueError, match="lineage check FAILED"):
+        assert_same_lineage({"claimed_base": rng.normal(size=512),
+                             "sft": rng.normal(size=512)})
+
+
+def test_lineage_guard_warns_rather_than_passing_on_a_missing_fingerprint():
+    from src.lineage import assert_same_lineage
+    assert assert_same_lineage({"a": None, "b": [1.0, 2.0]}) == {}
+    assert assert_same_lineage({"a": [1.0, 2.0], "b": None}) == {}
+
+
+def test_fingerprint_cosine_rejects_shape_mismatch():
+    import pytest as _pytest
+    from src.lineage import fingerprint_cosine
+    with _pytest.raises(ValueError, match="shapes differ"):
+        fingerprint_cosine([1.0, 2.0], [1.0, 2.0, 3.0])

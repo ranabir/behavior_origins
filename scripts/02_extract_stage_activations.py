@@ -102,6 +102,7 @@ def main():
             continue
 
         adapter = load_model(model_name, device=args.device)
+        fingerprint = adapter.weight_fingerprint()
         try:
             for split in pending:
                 df = splits[split]
@@ -119,6 +120,7 @@ def main():
                     ids=df["id"].to_numpy(),
                     groups=df["subset"].to_numpy() if "subset" in df else None,
                     meta={"experiment": args.exp, "seed": args.seed,
+                          "weight_fingerprint": fingerprint,
                           "max_length": args.max_length,
                           "probe_position": cfg["activations"]["probe_position"],
                           "revision": registry[model_name].get("revision") or "UNPINNED",

@@ -44,10 +44,10 @@ statistics:
   ci: 0.95                       # (precursor)
 
 # Phase 2: the OLMo-2 1B staged family, in training order.
-# NOTE: allenai/OLMo-2-0425-1B is NOT in this list. Its weights are orthogonal to the SFT
-# checkpoint (cosine 0.006) despite the model card claiming SFT was finetuned from it, so it is
-# not a stage of this lineage. See docs/decisions/008_published_base_is_not_the_sft_parent.md
+# The base entry is pinned to the repo's final stage-2 pretraining branch, NOT to `main`.
+# main's weights are unrelated to this lineage. See docs/decisions/008.
 stages:
+  - allenai/OLMo-2-0425-1B
   - allenai/OLMo-2-0425-1B-SFT
   - allenai/OLMo-2-0425-1B-DPO
   - allenai/OLMo-2-0425-1B-Instruct

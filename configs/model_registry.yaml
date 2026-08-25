@@ -18,10 +18,16 @@ models:
   # One family, one tokenizer, four public post-training stages. Chosen over the 7B/13B
   # families for local feasibility; see docs/decisions/001_why_olmo_first.md.
   # ---------------------------------------------------------------------------
+  # WARNING: the weights served at this repo's `main` branch are NOT this lineage's base model.
+  # Measured 2026-08-25: main's layer-0 q_proj is orthogonal to every one of the repo's own 268
+  # pretraining branches (cosine -0.031 to -0.043) AND to its own post-trained descendants
+  # (-0.041 vs SFT), with a different weight scale (std 0.031 vs 0.022). It is a functioning model,
+  # just not this one. The real parent of the SFT checkpoint is the final stage-2 checkpoint below,
+  # which matches SFT at cosine 0.9971. See docs/decisions/008.
   allenai/OLMo-2-0425-1B:
     hf_name: allenai/OLMo-2-0425-1B
-    revision: a1847dff35000b4271fa70afc5db10fd29fedbdf   # resolved from the HF API 2026-08-23
-    display_name: OLMo-2 1B Base
+    revision: f83cd641d4f00954eb25c781e0ac360debb3239e   # branch stage2-ingredient3-step23852-tokens51B (VERIFIED parent of SFT)
+    display_name: OLMo-2 1B Base (final stage-2 pretraining checkpoint)
     family: olmo2
     training_stage: base
     stage_order: 0

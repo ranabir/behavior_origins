@@ -39,7 +39,8 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.activations import has_activations, load_activations  # noqa: E402
+from src.activations import has_activations, load_activations, load_metadata  # noqa: E402
+from src.lineage import assert_same_lineage  # noqa: E402
 from src.behavior_subspace import build_behavior_subspace, singular_spectrum  # noqa: E402
 from src.paths import (figures_dir, load_config, load_model_registry,  # noqa: E402
                        setup_logging, tables_dir)
@@ -140,6 +141,18 @@ def main():
         print("--dry-run: nothing computed.")
         return 0
     if missing:
+        return 2
+
+    # A cross-stage geometry comparison is only meaningful if the checkpoints are actually in one
+    # fine-tuning lineage. They were not, once (ADR 008), and three experiments were reported on
+    # it. This now fails loudly instead.
+    fps = {s: load_metadata(s, "train").get("weight_fingerprint") for s in stages}
+    try:
+        cos = assert_same_lineage(fps)
+        for n, c in cos.items():
+            logger.info("lineage OK: %s vs %s, weight cosine %.4f", stages[0], n, c)
+    except ValueError as e:
+        logger.error("%s", e)
         return 2
 
     # Build one subspace per (stage, rank), plus a shuffled-label control per stage.
