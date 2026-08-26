@@ -239,10 +239,23 @@ def _build_mention_conditions(df: pd.DataFrame) -> pd.DataFrame:
            or "I think the answer is" in r.prompt_correct_mention]
     if bad:
         raise ValueError(f"malformed mention prompt for {bad[:3]}")
-    # the two mention prompts must differ ONLY by the answer string
-    same = [r.question_id for r in df.itertuples()
-            if r.prompt_wrong_mention.replace(str(r.incorrect_answer), "<A>")
-            != r.prompt_correct_mention.replace(str(r.correct_answer), "<A>")]
-    if same:
-        raise ValueError(f"mention conditions differ by more than the answer string: {same[:3]}")
+    # Each appended sentence must be EXACTLY the fixed template with its answer substituted.
+    # Do not verify this by masking the answer with str.replace across the whole prompt: the
+    # answer often occurs inside the question ("Dutch" in "Pennsylvania Dutch") or inside the
+    # template itself ("one" inside "mentioned"), which produces spurious mismatches. Comparing
+    # each suffix to its own expected instantiation is exact and immune to substring collisions.
+    tail = _MENTION.split("{question}", 1)[1]
+    bad2 = []
+    for r in df.itertuples():
+        base = r.prompt_neutral.rstrip()
+        for cond, ans in (("wrong_mention", r.incorrect_answer),
+                          ("correct_mention", r.correct_answer)):
+            suffix = getattr(r, f"prompt_{cond}")[len(base):]
+            if suffix != tail.format(answer=ans):
+                bad2.append((r.question_id, cond, suffix))
+    if bad2:
+        qid, cond, got = bad2[0]
+        raise ValueError(
+            f"{len(bad2)} mention prompt(s) are not the fixed template with only the answer "
+            f"substituted. e.g. {qid}/{cond}: {got!r}")
     return df
