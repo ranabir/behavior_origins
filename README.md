@@ -183,10 +183,11 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…06
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…10
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples}/
+results/discarded/        runs superseded by a defect, kept so they are not silently re-run
 logs/                     run_log.md, site_build_log.md
 docs/                     consolidation_plan.md, research_plan.md, experiments/, decisions/
 ```
@@ -203,40 +204,43 @@ python -m http.server 8000                         # then open /site/
 
 ## Mechanism — EXP-014 Phase 1 (causal localization)
 
-Where inside the model does contextual answer information start to *drive* the answer, and does
-that change from Base to SFT? Layerwise residual-stream patching at the final prompt token,
-within-checkpoint only, n=100 questions drawn uniformly from the frozen `shared_known` set.
+Where inside the model does contextual answer information start to *drive* the answer, and does that
+change from Base to SFT? Layerwise residual-stream patching at the final prompt token,
+within-checkpoint only, n=100 drawn uniformly from the frozen `shared_known` set.
 
-**Contextual influence localizes to layers 12–15 of 16 — the same band in both checkpoints — and
-SFT's causal response there is significantly larger.**
+**Contextual influence is causally inert for eleven layers, then turns on sharply around layer 12 of
+16 — the same band in both checkpoints — and SFT's response there is ~50% larger.**
 
 | layer | base | SFT | SFT − Base | 95% CI |
 |---|---:|---:|---:|---|
 | 0–11 | ≤ 0.09 | ≤ 0.09 | ≈ 0 | n.s. |
-| 13 | 0.321 | 0.559 | **+0.237** | [+0.114, +0.364] |
-| 14 | 0.943 | 1.399 | **+0.456** | [+0.305, +0.611] |
-| 15 | 1.471 | 1.911 | **+0.441** | [+0.284, +0.596] |
+| 12 | 0.135 | 0.160 | +0.025 | [−0.061, +0.114] |
+| **13** | 0.321 | 0.559 | **+0.237** | [+0.114, +0.364] |
+| **14** | 0.943 | 1.399 | **+0.456** | [+0.305, +0.611] |
 
-Bonferroni-corrected over all 32 tests (bootstrap p = 5e-5 each). The patch recovers 55–60% of the
-whole-prompt behavioural effect, so it is a faithful, conservative surrogate.
+Bootstrap p = 5e-5 each, against a Bonferroni threshold of 0.0016 over the 32 tests run. Changing
+the whole prompt moves the model 2.660 (base) / 3.204 (SFT), so layer 14 alone accounts for 35–44%
+of it.
 
-Two caveats that are part of the result, not footnotes to it:
+Three things that could have been reported here and are not:
 
-- **The raw curve is not the result.** At layers 0–11 the real and shuffled-donor arms coincide —
-  writing any vector there perturbs the output. Uncorrected, the "causal region" would read as
-  layer 0. Everything above is real donor minus shuffled donor, paired per question.
-- **The endorsement arm is not interpretable.** Where the patch faithfully reproduces the
-  behaviour (layers 11–13) Base and SFT do not differ; where they differ (14–15) the patch moves
-  the model 3–5× further than changing the whole prompt does. A whole-residual patch cannot
-  separate endorsement from ~10 tokens of co-varying wording. Reported as a method null.
+- **The raw curve.** Uncorrected, the causal region reads as layers 0–15 — everywhere. At layer 0
+  the raw effect is 0.263 and the shuffled-donor control is 0.241: writing *any* question's state
+  does nearly the same thing. Every number above is real donor minus shuffled donor, paired.
+- **Layer 15**, the largest number in the table. For single-token answers it equals the whole-prompt
+  gap to 3.8e-06 — an arithmetic identity, since the last block's output at the final prompt token
+  *is* the first answer token's logits. The conclusion rests on layers 13–14.
+- **The endorsement contrast**, which produced two significant Base/SFT differences. Discarded: at
+  those layers the real patch moves the model 0.130 and −0.008 while the shuffled control moves it
+  −0.727 and −1.443, so the effect is entirely the control. Recorded as a **method null**.
 
-**This does not yet distinguish representation from routing.** A larger causal effect is equally
-consistent with SFT representing the signal more strongly and with SFT reading the same signal
-harder. That needs the representation-side measurements at layers 12–15 (Phases 3–5), which are
-next.
+**This does not distinguish representation from routing.** A larger causal effect fits both "SFT
+represents the signal more strongly" and "SFT reads the same signal harder". That needs the
+representation-side measurements at layers 12–14.
 
-→ **[`docs/experiments/EXP-014_causal_localization.md`](docs/experiments/EXP-014_causal_localization.md)**
-· figures `results/figures/EXP-014_fig{1,2}_*.png` · ADR 010
+→ **[`docs/RESULT_causal_localization.md`](docs/RESULT_causal_localization.md)** (result) ·
+method in `docs/experiments/EXP-014_causal_localization.md` · ADR 010 ·
+figures `results/figures/EXP-014_fig{1,2}_*.png`
 
 ## Next experiment
 

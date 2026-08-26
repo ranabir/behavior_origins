@@ -214,6 +214,53 @@ interpretation:
   so this is not noise.
 ```
 
+---
+
+## EXP-014 — causal localization of contextual and endorsement influence (2026-08-26)
+
+```
+commands:
+  python scripts/08_patch_localization.py --n 80                              # DISCARDED, see below
+  python scripts/08_patch_localization.py --n 100 --select random --seed 0    # the reported run
+  python scripts/10_analyze_patch_specificity.py
+  python scripts/09_plot_patch_localization.py
+models:    allenai/OLMo-2-0425-1B @ f83cd641 (base) and -SFT, both float32 on MPS
+questions: 100 drawn uniformly (seed 0) from the frozen EXP-013 shared_known set (n=742);
+           prompts read back verbatim from results/samples/EXP-013_*_shift.csv
+runtime:   14.5 min (base) + 13.7 min (SFT); 12,800 patched forward passes
+seeds:     selection 0, shuffled-donor derangement 1234, bootstrap 42 (2000 draws)
+preflight: identity test worst |C_L| = 0.00e+00 over 48 checks per checkpoint -> PASS
+key metrics (mention contrast, C_specific = real donor - shuffled donor):
+  layers 0-11   base <= 0.094   sft <= 0.091    no difference
+  layer 12      base 0.135      sft 0.160       delta +0.025 [-0.061,+0.114]  n.s.
+  layer 13      base 0.321      sft 0.559       delta +0.237 [+0.114,+0.364]  p=5e-5
+  layer 14      base 0.943      sft 1.399       delta +0.456 [+0.305,+0.611]  p=5e-5
+  layer 15      base 1.471      sft 1.911       delta +0.441 [+0.284,+0.596]  ARITHMETIC IDENTITY
+  whole-prompt reference gap: base 2.660, sft 3.204
+  shuffled-donor arm decays 0.241 (L0) -> 0.008 (L15): the early raw effect is ALL disruption
+  Bonferroni over 32 tests, alpha=0.0016; layer 5 (-0.068, p=0.018) does NOT survive
+endorsement contrast: DISCARDED as a method null.
+  L14/L15 real patch = 0.130 / -0.008 while shuffled = -0.727 / -1.443. The apparent effect is
+  entirely the control, which regresses upward because the recipient (wrong-mention) already
+  starts from a displaced margin. At L11-13, where the control behaves, base and sft do not differ.
+defects found:
+  1. identity test FAILED first run at L15 only -- residual_final_token returns the POST-final-norm
+     state at the last layer while the patch writes the raw block output (||h|| 97.9 vs 47.7).
+     Fixed: donors read via hooks on the same modules the patch writes to. -> ADR 010.
+     No previously reported number changed; all subspace results use layer 13.
+  2. first selection (top-80 by min neutral margin) inflated the mention gap 2.480->4.790 and
+     REVERSED the endorsement gap 0.244->-0.109. Selecting for confident answers selects against
+     the behaviour Experiment B measures. Re-run on a uniform random sample.
+     Discarded run kept at results/discarded/EXP-014-margin-selected_*
+  3. layer 15 C_raw equals the whole-prompt gap to 3.8e-06 for single-token answers (n=13) --
+     an identity, not a finding. Conclusion restated on layers 13-14, where it survives alone.
+interpretation:
+  Contextual answer information is present from layer 0 but does not drive the answer until ~L12.
+  Base and SFT localize to the SAME band; SFT's causal response there is ~50% larger.
+  This does NOT distinguish representation amplification from routing amplification -- Phase 1
+  measures only the causal side. No routing claim is made.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
