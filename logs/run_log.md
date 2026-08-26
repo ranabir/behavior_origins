@@ -261,6 +261,62 @@ interpretation:
   measures only the causal side. No routing claim is made.
 ```
 
+---
+
+## EXP-015 - representation vs routing at the late causal layers (2026-08-26)
+
+```
+commands:
+  python scripts/11_extract_contextual_activations.py --n 600
+  python scripts/12_fit_contextual_subspace.py
+  python scripts/13_ablate_contextual_subspace.py
+  python scripts/14_analyze_representation_vs_routing.py
+  python scripts/15_plot_representation_vs_routing.py
+models:   allenai/OLMo-2-0425-1B @ f83cd641 and -SFT @ 0d85a3d0, float32 on MPS
+data:     600 shared_known questions, split 70/30 BY QUESTION -> 420 train / 180 test
+layers:   13 (primary, ADR 011 sec 4), 14, 15
+seeds:    selection 0, split 0, shuffled-pair 1, random subspaces 1000-1001, bootstrap 42
+runtime:  2.5 min extraction + 23 min ablation
+key metrics (layer 13, held-out n=180):
+  HEARS LOUDER - REJECTED
+    ||h_neutral||  base 25.76  sft 26.74      (ambient scale ~equal)
+    ||d||          base 27.22  sft 26.45
+    cos theta      base 0.803  sft 0.767
+    R (k=3)        base 21.83  sft 20.22   paired dR = -1.60 [-1.88,-1.28] SIGNIFICANT NEGATIVE
+    negative at every layer and every k (L15 k=3: -3.80)
+  SUBSPACE IS REAL BUT SMALL
+    C (k=3)  base +0.321 [0.218,0.428] = 12.2% of the contextual gap
+             sft  +0.322 [0.224,0.423] = 10.0%          <- IDENTICAL
+    random rank-k subspaces (2 seeds, all k): -0.027 to +0.019   -> beats random decisively
+    specificity: base dlogP(true) +0.292 dlogP(false) -0.029; sft +0.114 / -0.207   -> specific
+    blanket ablation on NEUTRAL prompts: base 0.115, sft 0.193   -> not generic damage
+  OBEYS MORE - NOT DEMONSTRATED
+    beta = dC/dR:  base 0.012 (r=0.039)  sft 0.040 (r=0.100)
+    delta beta +0.028 [-0.051,+0.106] n.s.; R barely predicts C (|r| 0.04-0.22) so the slope
+    cannot support a routing claim in either direction
+  DIMENSIONALITY IS WEAKER THAN IT LOOKS
+    top-1 cumvar base 0.579 vs SHUFFLED-PAIR FLOOR 0.490; effective rank at 90% = 103 (base)/145 (sft)
+    PC1 IS the mean displacement: cos(PC1, mean d) = 0.9998; ||mean d||/mean||d|| = 0.76
+  LAYERS 14/15 FAIL SPECIFICITY
+    L15 k=3: C base -0.362, sft -0.474 and BOTH logprobs rise (+0.277 / +0.639) -> flattening,
+    not restoration. ADR 011 sec 4 (layer 13 primary) was correct.
+  ALIGNMENT IS AT ITS FLOOR
+    base vs sft rank-1 overlap 0.822 against EMPIRICAL floor 0.825 (ratio 1.00);
+    cos(PC1_base, PC1_sft) 0.907 vs floor 0.908. No evidence of a shared direction.
+defects found:
+  1. rep.get("random_baseline") read a key that does not exist (it is random_overlap_baseline),
+     so the baseline column silently wrote None. Fixed, and replaced with the EMPIRICAL floor,
+     which ADR 002/005 require anyway -- the analytic value would have made 0.822 look 500x.
+  2. The shuffled-pair control does not test question-specificity: shuffling preserves the mean
+     displacement and PC1 IS the mean displacement. Recorded, not reinterpreted.
+interpretation:
+  HYPOTHESIS D. A real, specific, low-rank causal direction exists at layer 13 -- the shared
+  "an answer was mentioned" direction -- but it accounts for only ~12% of the contextual effect
+  and is EQUALLY strong in both checkpoints. SFT does not represent the mention more strongly
+  (it represents it less) and does not act on this subspace more. The Base->SFT suggestibility
+  difference is NOT carried by a compact late-layer residual-stream subspace.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate

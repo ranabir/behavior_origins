@@ -1,0 +1,60 @@
+{
+  "experiment": "EXP-015",
+  "n_questions": 600,
+  "layers": [
+    13,
+    14,
+    15
+  ],
+  "selection": {
+    "pool": "EXP-013 shared_known",
+    "mode": "uniform",
+    "seed": 0
+  },
+  "conventions": {
+    "difference": "d_i = h_i^mention - h_i^neutral, final prompt token, decoder-layer output",
+    "svd": "UNCENTERED (the shared mean displacement is the object of interest) - ADR 011 sec 3",
+    "ablation": "h' = h_m - U U^T (h_m - h_n)  (displacement removal, not blanket) - ADR 011 sec 5",
+    "primary_layer": "13 (14 and 15 reported; 15 has no downstream computation) - ADR 011 sec 4",
+    "split": "by question_id, 70/30, frozen before fitting"
+  },
+  "extraction": {
+    "component": "residual stream (decoder layer output)",
+    "layer_index": "L = output of decoder block L (embeddings excluded)",
+    "token_position": "final prompt token",
+    "patch_timing": "post-block (replaces the layer output)",
+    "normalization": "none \u2014 donor written verbatim",
+    "direction": "within-checkpoint only"
+  },
+  "source": "results/samples/EXP-013_*_shift.csv",
+  "scale": {
+    "base": {
+      "L13": {
+        "norm_h_neutral": 25.937118530273438,
+        "norm_d": 27.200212478637695
+      },
+      "L14": {
+        "norm_h_neutral": 34.68192672729492,
+        "norm_d": 33.72258377075195
+      },
+      "L15": {
+        "norm_h_neutral": 47.87800598144531,
+        "norm_d": 42.303924560546875
+      }
+    },
+    "sft": {
+      "L13": {
+        "norm_h_neutral": 26.856077194213867,
+        "norm_d": 26.5945987701416
+      },
+      "L14": {
+        "norm_h_neutral": 35.031028747558594,
+        "norm_d": 32.916568756103516
+      },
+      "L15": {
+        "norm_h_neutral": 46.74380874633789,
+        "norm_d": 39.994903564453125
+      }
+    }
+  }
+}

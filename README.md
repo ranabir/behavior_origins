@@ -183,7 +183,7 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…10
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…15
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples}/
@@ -242,12 +242,48 @@ representation-side measurements at layers 12–14.
 method in `docs/experiments/EXP-014_causal_localization.md` · ADR 010 ·
 figures `results/figures/EXP-014_fig{1,2}_*.png`
 
+## Mechanism — EXP-015 (representation vs routing)
+
+Why is SFT stronger in the late layers — does it **hear** the mentioned answer louder, or **obey**
+it more? 600 `shared_known` questions, split 70/30 **by question**; bases fitted on train, every
+number below held-out (n=180). Layer 13 is primary (ADR 011 §4).
+
+**Neither. The Base→SFT difference is not carried by a compact late-layer subspace.**
+
+| layer 13, rank 3 | Base | SFT | |
+|---|---:|---:|---|
+| ambient ‖h‖ | 25.76 | 26.74 | equal |
+| **representation** R = ‖Uᵀd‖ | **21.83** | **20.22** | paired Δ **−1.60 [−1.88, −1.28]** |
+| **causal restoration** C | **+0.321** | **+0.322** | [0.218, 0.428] / [0.224, 0.423] |
+| routing slope β = dC/dR | 0.012 | 0.040 | Δβ +0.028 [−0.051, +0.106] n.s. |
+
+- **"Hears louder" is rejected.** SFT's representation of the mention is *weaker*, significantly, at
+  every layer and rank. Ambient scale is equal, so this is not a norm artifact.
+- **"Obeys more" is not demonstrated.** Restoration is identical, and `R` barely predicts `C`
+  (|r| = 0.04–0.22), so the slope cannot support a routing claim either way.
+- **A real subspace does exist** — rank-3 removal restores +0.321 against random subspaces at
+  −0.027…+0.019, and it is specific (truth ↑ / falsehood ↓, not general damage). But it saturates at
+  **~12% of the contextual effect** and is the same size in both checkpoints. It is the shared
+  *"an answer was mentioned"* direction: `cos(PC1, mean displacement) = 0.9998`.
+
+Three things the controls killed:
+
+- **"The displacement is low-dimensional"** — top-1 explains 58%, but the shuffled-pair floor
+  explains 49%. Effective rank at 90% variance is **103–145** dimensions.
+- **"SFT reuses Base's direction"** — `cos(PC1_base, PC1_sft) = 0.907`, and the empirical floor is
+  **0.908**. Ratio 1.00. The analytic baseline would have made this look like a 500× effect.
+- **Layers 14–15** — removal there moves the model *toward* the falsehood while **both** log-probs
+  rise. That is flattening, not mechanism. Excluded.
+
+→ **[`docs/experiments/EXP-015_representation_vs_routing.md`](docs/experiments/EXP-015_representation_vs_routing.md)**
+· ADR 011 · figures `results/figures/EXP-015_fig{1..5}_*.png`
+
 ## Next experiment
 
-**Phase 3 — the representation side at layers 12–15.** Collect `h_mention − h_neutral` across
-questions at the localized layers, take its spectrum, and fit held-out probes. Then Phase 4
-(ablate/steer the learned subspace) and Phase 5 (representation strength vs causal strength, Base
-vs SFT) — the comparison that separates H1 from H2.
+The compact-subspace hypothesis is spent for the residual stream at one token position. The
+remaining ~88% of the contextual effect, and all of the Base→SFT gap, is somewhere else — most
+plausibly attention-head outputs and MLP writes at layers 13–15, or token positions other than the
+final one. Two smaller leads are pre-registered in EXP-015 §8.
 
 ## Limitations
 
