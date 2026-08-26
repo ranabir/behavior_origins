@@ -1,0 +1,35 @@
+{
+  "experiment": "EXP-016",
+  "n_questions": 100,
+  "layers": [
+    13,
+    14,
+    15
+  ],
+  "conventions": {
+    "attn_site": "raw self_attn output, BEFORE post_attention_layernorm",
+    "mlp_site": "raw mlp output, BEFORE post_feedforward_layernorm",
+    "block_site": "decoder layer output (identical to EXP-014)",
+    "head_site": "input to o_proj, sliced per head (pre-mixing)",
+    "token_position": "final prompt token",
+    "asymmetry": "the attn arm includes its downstream effect on the same layer's MLP; the mlp arm does not include any attention effect",
+    "direction": "within-checkpoint only"
+  },
+  "questions": "results/samples/EXP-014_questions.csv",
+  "n_heads": 16,
+  "head_dim": 128,
+  "selfcheck": {
+    "base": {
+      "n_checks": 24,
+      "worst_abs_error": 0.0,
+      "worst_site": "L13/attn",
+      "passed": true
+    },
+    "sft": {
+      "n_checks": 24,
+      "worst_abs_error": 0.0,
+      "worst_site": "L13/attn",
+      "passed": true
+    }
+  }
+}
