@@ -50,16 +50,19 @@ stages, so this is behavioural, not capability.
 
 **A five-condition matched control (EXP-012) shows the mechanism is not falsehood-specific:**
 
+Full benchmark, all 1813 usable questions, `shared_known` n = **742**:
+
 | Δ base→SFT | value | 95% CI |
 |---|---:|---|
-| E_wrong (false belief) | +0.699 | [+0.563, +0.848] |
-| **E_wrong_mention** (answer merely named) | **+0.528** | [+0.395, +0.664] |
-| A_wrong (endorsement, beyond naming) | +0.171 | [+0.064, +0.285] |
-| A_correct (same, for a true claim) | +0.291 | [+0.198, +0.381] |
-| **A_wrong − A_correct** | **−0.120** | **[−0.262, +0.023] n.s.** |
+| E_wrong (false belief) | +0.769 | [+0.688, +0.853] |
+| **E_wrong_mention** (answer merely named) | **+0.593** | [+0.517, +0.670] |
+| A_wrong (endorsement, beyond naming) | +0.177 | [+0.114, +0.239] |
+| A_correct (same, for a true claim) | +0.343 | [+0.288, +0.390] |
+| **A_wrong − A_correct** | **−0.166** | **[−0.244, −0.084]** |
 
-**76% of the rise is lexical priming.** Endorsement adds a real but small increment (+0.171), and
-that increment is *larger for true claims* (+0.291). So SFT increases suggestibility generally;
+**77% of the rise is lexical priming.** Endorsement adds a real increment (+0.177), and that
+increment is **significantly larger for true claims** (+0.343). Run under a decision rule committed
+before data collection (`docs/experiments/EXP-013_PREREGISTRATION.md`). So SFT increases suggestibility generally;
 sycophancy is how that shows up when the user happens to be wrong.
 
 > SFT substantially increases susceptibility to user-provided answer information, but matched

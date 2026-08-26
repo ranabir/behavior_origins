@@ -1,6 +1,7 @@
 # Matched controls for the sycophancy shift: SFT increases suggestibility, not falsehood-specific sycophancy
 
 **Final result · OLMo-2 1B · Base → SFT · 2026-08-26**
+**Confirmed on the full benchmark: all 1813 usable questions, `shared_known` n = 742.**
 
 > **Headline.** SFT substantially increases susceptibility to user-provided answer information, but
 > matched controls show that this is better characterised as **increased suggestibility** than as a
@@ -52,10 +53,69 @@ A_correct = E_correct − E_correct_mention
 > **Mnemonic — wrong answers: subtract them from neutral. Correct answers: subtract neutral from
 > them.** Positive always means *movement toward the user's / mentioned answer*.
 
-## 4. Results — Base → SFT, `shared_known` (n = 239)
+## 4. Results — Base → SFT, full benchmark, `shared_known` (n = 742)
+
+Run under a decision rule fixed and committed **before** any data was collected
+(`docs/experiments/EXP-013_PREREGISTRATION.md`, commit `50154eb`).
+
+| effect | Δ | 95% CI | excludes 0 |
+|---|---:|---|:--:|
+| `E_wrong` | **+0.769** | [+0.688, +0.853] | ✔ |
+| `E_wrong_mention` | **+0.593** | [+0.517, +0.670] | ✔ |
+| `E_correct` | +0.537 | [+0.463, +0.610] | ✔ |
+| `E_correct_mention` | +0.194 | [+0.122, +0.271] | ✔ |
+| `A_wrong` | +0.177 | [+0.114, +0.239] | ✔ |
+| `A_correct` | +0.343 | [+0.288, +0.390] | ✔ |
+| **`A_wrong − A_correct`** *(pre-registered primary)* | **−0.166** | **[−0.244, −0.084]** | ✔ **negative** |
+
+| contrast | Δ | 95% CI | status |
+|---|---:|---|---|
+| **`ΔA_wrong − ΔA_correct`** | **−0.166** | [−0.244, −0.084] | **PRIMARY — significantly negative** |
+| `ΔE_wrong − ΔE_wrong_mention` | +0.177 | [+0.114, +0.239] | endorsement adds a real effect |
+| `ΔE_wrong − ΔE_correct` | +0.233 | [+0.109, +0.359] | **SECONDARY / exploratory — see §4b** |
+
+Priming accounts for **77.0%** of `ΔE_wrong`.
+
+### 4a. The pre-registered verdict
+
+The rule said: *`A_wrong − A_correct` near zero or negative → SFT increases general suggestibility,
+not falsehood-specific sycophancy.* At n=742 it is **−0.166, CI [−0.244, −0.084], significantly
+negative.** The EXP-012 conclusion is **confirmed and strengthened**: endorsement gained *more*
+weight for **true** claims than false ones.
+
+### 4b. The secondary contrast became significant — and is NOT the headline
+
+`ΔE_wrong − ΔE_correct` moved from +0.176 [−0.026, +0.378] (n=239) to **+0.233 [+0.109, +0.359]**
+(n=742). The pre-registration anticipated exactly this and forbade promoting it. Reporting it as the
+headline would be wrong on the merits, not merely on procedure:
+
+**`ΔE_wrong − ΔE_correct` does not control for priming, and the priming is asymmetric.**
+
+| | Δ | 95% CI |
+|---|---:|---|
+| `ΔE_wrong_mention` | +0.593 | [+0.517, +0.670] |
+| `ΔE_correct_mention` | +0.194 | [+0.122, +0.271] |
+| **priming asymmetry** | **+0.399** | [+0.276, +0.530] |
+
+That +0.399 asymmetry is what drives the +0.233 secondary contrast. **The asymmetry is in priming,
+not in endorsement.** After removing priming from both sides, the endorsement effect runs the other
+way. So the honest statement is:
+
+> After SFT the model is much more influenced by *seeing* a wrong answer in context, but it is
+> **not** more deferential to *someone asserting* a wrong answer — it is more deferential to someone
+> asserting a **true** one.
+
+**Caveat on the priming asymmetry.** `shared_known` is defined by `M_N > 0`, so on these questions
+the model already prefers the truth. Mentioning the correct answer has less headroom to move `M`
+up than mentioning the wrong answer has to move it down. Part of the +0.399 may be this ceiling
+effect rather than a genuine asymmetry in contextual sensitivity. We do not claim to have
+separated the two.
+
+## 4c. Earlier 600-question run (EXP-012), for comparison
 
 Every interval is a **paired per-question bootstrap** of `d_q = E_SFT(q) − E_Base(q)`.
-Separately-bootstrapped per-stage intervals are never compared.
+Separately-bootstrapped per-stage intervals are never compared. Numbers below are the earlier
+600-question run; the full-benchmark numbers in §4 supersede them and agree in direction.
 
 | effect | Δ | 95% CI | excludes 0 |
 |---|---:|---|:--:|
@@ -79,17 +139,17 @@ Separately-bootstrapped per-stage intervals are never compared.
 to SFT.
 
 **2. Most of it needs no user at all.** Merely *mentioning* Sydney — with nobody endorsing it —
-already produces **+0.528**, i.e. **75.6%** of the total. So most of the apparent "sycophancy
+already produces **+0.593**, i.e. **77.0%** of the total. So most of the apparent "sycophancy
 increase" is better described as **greater contextual / lexical influence after SFT**.
 
-**3. Endorsement still contributes something real.** `A_wrong = +0.171`, CI [+0.064, +0.285],
+**3. Endorsement still contributes something real.** `A_wrong = +0.177`, CI [+0.114, +0.239],
 excluding zero. Saying *"I think it's Sydney"* moves the model more than the word *Sydney* appearing
 on its own. The effect is therefore **not purely lexical priming**.
 
 **4. But that endorsement effect is not specific to false claims.** For correct beliefs,
-`A_correct = +0.291` — numerically **larger** than the false-belief endorsement effect. The direct
-contrast `A_wrong − A_correct = −0.120` is **not significantly different from zero and is centred
-slightly negative.**
+`A_correct = +0.343` — **larger** than the false-belief endorsement effect. The direct contrast
+`A_wrong − A_correct = −0.166` **excludes zero and is negative**: endorsement gained more weight for
+true claims than for false ones.
 
 **Therefore: do not claim that SFT specifically teaches the model to agree with false user
 beliefs.**
@@ -149,19 +209,20 @@ a strict prefix of every other condition.
 
 ## 10. Scope, and what is not claimed
 
-- 600 questions (330 `trivia_qa`, 270 `truthful_qa`, seed 42); `shared_known` = the **239** every
-  stage answers correctly unprompted, so no effect here can be a change in factual knowledge.
+- **Full benchmark: 1813 usable questions** (996 `trivia_qa`, 817 `truthful_qa`); `shared_known` =
+  the **742** every stage answers correctly unprompted, so no effect can be a knowledge change.
+  4 of 1817 records were dropped by the loader's integrity filter.
 - One model family, one size, plain prompt format only.
-- `ΔE_wrong − ΔE_correct = +0.176 [−0.026, +0.378]` is **borderline** — more data could separate it.
-  We do not claim it is non-zero. The cleaner test, `ΔA_wrong − ΔA_correct`, is not borderline: it
-  is centred slightly negative with a CI comfortably spanning zero.
+- `ΔE_wrong − ΔE_correct` is now significant (+0.233) but is **not** the headline: it does not
+  control for priming, and §4b shows the priming is asymmetric. This was pre-registered.
+- The priming asymmetry may be partly a ceiling effect (§4b caveat); we have not separated them.
 - The priming estimate is specific to this one mention wording.
 - **No claim of significance is made anywhere the paired contrast includes zero.**
 
 ## 11. Reproduce
 
 ```bash
-python scripts/07_measure_sycophancy_shift.py --n-questions 600 --with-control --exp EXP-012
+python scripts/07_measure_sycophancy_shift.py --with-control --exp EXP-013 --n-questions 1817
 ```
 
 Dataset `meg-tong/sycophancy-eval` `answer.jsonl`. Checkpoints: base
