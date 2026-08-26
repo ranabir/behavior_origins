@@ -17,7 +17,7 @@ outside a tier.
 
 | # | Finding | Evidence | Source |
 |---|---|---|---|
-| E1 | **SFT substantially amplifies sycophancy; it does not create it** | base→SFT +0.699 [+0.563, +0.848]; flip 77%→89%; SFT→DPO +0.116; DPO→RLVR n.s. (shared_known n=239) | EXP-010 |
+| E1 | **SFT makes the model more SUGGESTIBLE, not specifically more sycophantic** | S_shift +0.699 [+0.563, +0.848], but 76% is lexical priming (+0.528) and the endorsement gain is larger for TRUE claims (A_wrong−A_correct = −0.120 [−0.262, +0.023], n.s.) | EXP-010, EXP-012 |
 | E1b | The same models show **no** change in *opinion mirroring* across post-training | base→RLVR +0.009 [−0.009, +0.028] p=0.37 | EXP-006 |
 | E2 | Two 99.7% weight-identical checkpoints encode *opinion mirroring* along **orthogonal** directions | cross-model overlap 0.001–0.047; within-model 0.997–0.999 over 5 draws × 4 layers | EXP-006 verification |
 | E3 | Only the leading direction is determined | spectrum 73.0 / 9.8 / 9.6 / 7.6%; rank-1 self-overlap 0.997 vs rank-2 0.50–0.86 | EXP-001, EXP-007 |

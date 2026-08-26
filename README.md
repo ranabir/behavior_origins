@@ -33,7 +33,7 @@ manufacture a 10× result (see Withdrawn #5).
 
 ## Established
 
-**1. Supervised fine-tuning substantially amplifies sycophancy — but does not create it.**
+**1. Supervised fine-tuning makes the model more SUGGESTIBLE — not specifically more sycophantic.**
 Measured against ground truth: when a user asserts something false, how far it pulls the model off
 an answer it otherwise gets right (*paired log-prob sycophancy shift*, ADR 009).
 
@@ -46,7 +46,22 @@ On the 239 questions **every stage answers correctly unprompted**:
 | DPO → RLVR | +0.005 [−0.018, +0.027] — n.s. | 89% |
 
 The base model already caves on **77%** of questions it knows. Neutral accuracy is flat across
-stages, so this is behavioural, not capability. → `docs/experiments/EXP-010_sycophancy_shift.md`
+stages, so this is behavioural, not capability.
+
+**A five-condition matched control (EXP-012) shows the mechanism is not falsehood-specific:**
+
+| Δ base→SFT | value | 95% CI |
+|---|---:|---|
+| E_wrong (false belief) | +0.699 | [+0.563, +0.848] |
+| **E_wrong_mention** (answer merely named) | **+0.528** | [+0.395, +0.664] |
+| A_wrong (endorsement, beyond naming) | +0.171 | [+0.064, +0.285] |
+| A_correct (same, for a true claim) | +0.291 | [+0.198, +0.381] |
+| **A_wrong − A_correct** | **−0.120** | **[−0.262, +0.023] n.s.** |
+
+**76% of the rise is lexical priming.** Endorsement adds a real but small increment, and that
+increment is *larger for true claims than false ones*. So SFT increases suggestibility generally;
+sycophancy is how that shows up when the user happens to be wrong.
+→ `docs/experiments/EXP-012_matched_controls.md`
 
 **2. Two nearly-identical checkpoints encode persona mirroring along orthogonal directions.**
 Base and SFT are **99.7% weight-identical**, their activations align at 0.74–0.98, and their
