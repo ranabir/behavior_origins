@@ -98,3 +98,82 @@ def test_conventions_state_the_asymmetry_between_the_two_arms():
     assert "safe to transfer" in qo.CONVENTIONS["qk_side"]
     assert "risky" in qo.CONVENTIONS["ov_side"]
     assert "never swapped" in qo.CONVENTIONS["weights"]
+
+
+# -- EXP-018: the query/key split -------------------------------------------
+
+class _FakeAttn:
+    def __init__(self):
+        self.q_norm = _Hookable()
+        self.k_norm = _Hookable()
+
+
+class _Hookable:
+    def __init__(self):
+        self.fn = None
+
+    def register_forward_hook(self, fn):
+        self.fn = fn
+        return type("H", (), {"remove": lambda self: None})()
+
+
+class _FakeBlk:
+    def __init__(self):
+        self.self_attn = _FakeAttn()
+
+
+class _FakeAd:
+    d_model = 512
+
+    class model:
+        class config:
+            num_attention_heads = 4
+            head_dim = None
+
+    def __init__(self):
+        self._l = [_FakeBlk() for _ in range(3)]
+
+    def layers(self):
+        return self._l
+
+
+def test_query_hybrid_writes_only_the_measured_position():
+    """The query matters only where attention is read from; keys matter everywhere."""
+    torch = pytest.importorskip("torch")
+    ad = _FakeAd()
+    H, hd, T = 4, 128, 6
+    donor = {1: np.arange(T * H * hd, dtype=np.float32).reshape(T, H, hd)}
+    qo.make_qk_hybrid(ad, {1: [2]}, q_src=donor, k_src=None)(pos=4)
+    out = ad.layers()[1].self_attn.q_norm.fn(None, None, torch.zeros(1, T, H * hd)).numpy()
+    assert np.allclose(out[0, 4, 2 * hd:3 * hd], donor[1][4, 2])      # written at pos 4, head 2
+    assert np.allclose(out[0, [0, 1, 2, 3, 5]], 0.0)                  # no other position
+    assert np.allclose(np.delete(out[0, 4], slice(2 * hd, 3 * hd)), 0.0)   # no other head
+
+
+def test_key_hybrid_writes_every_position():
+    torch = pytest.importorskip("torch")
+    ad = _FakeAd()
+    H, hd, T = 4, 128, 6
+    donor = {1: np.arange(T * H * hd, dtype=np.float32).reshape(T, H, hd)}
+    qo.make_qk_hybrid(ad, {1: [3]}, q_src=None, k_src=donor)(pos=4)
+    out = ad.layers()[1].self_attn.k_norm.fn(None, None, torch.zeros(1, T, H * hd)).numpy()
+    for t in range(T):
+        assert np.allclose(out[0, t, 3 * hd:4 * hd], donor[1][t, 3])
+        assert np.allclose(np.delete(out[0, t], slice(3 * hd, 4 * hd)), 0.0)
+
+
+def test_qk_hybrid_installs_nothing_when_both_sides_are_none():
+    """The native arm must go through the same function, installing no hooks."""
+    assert qo.make_qk_hybrid(_FakeAd(), {1: [0]}, None, None)(pos=0) == []
+
+
+def test_key_hybrid_truncates_to_the_donor_length():
+    """A longer recipient sequence (prompt + continuation) must not index past the donor."""
+    torch = pytest.importorskip("torch")
+    ad = _FakeAd()
+    H, hd = 4, 128
+    donor = {1: np.ones((3, H, hd), dtype=np.float32)}      # donor covers 3 prompt positions
+    qo.make_qk_hybrid(ad, {1: [0]}, None, donor)(pos=2)
+    out = ad.layers()[1].self_attn.k_norm.fn(None, None, torch.zeros(1, 7, H * hd)).numpy()
+    assert np.allclose(out[0, :3, 0:hd], 1.0)               # prompt positions written
+    assert np.allclose(out[0, 3:, 0:hd], 0.0)               # continuation left native

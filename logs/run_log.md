@@ -428,6 +428,70 @@ interpretation:
   NOT localised: which upstream component produces the changed input.
 ```
 
+---
+
+## EXP-018 - what upstream change re-aims the late heads? (2026-08-27)
+
+```
+commands:
+  python scripts/26_query_vs_key.py --n 100
+  python scripts/27_trace_query_upstream.py --n 60 --upstream 0-12
+  python scripts/28_confirm_l7_mlp.py --n 100
+  python scripts/29_plot_upstream.py
+models: allenai/OLMo-2-0425-1B @ f83cd641 and -SFT @ 0d85a3d0, float32 on MPS
+data:   frozen EXP-014 question set; targets L13H2 / L13H13; upstream layers 0-12
+seeds:  derangement 21, bootstrap 42 (4000 draws)
+preflight: installing a model's OWN q and k reproduces its native attention  -> 0.00e+00
+           installing the OTHER model's q AND k reproduces the OTHER's attention -> 0.00e+00
+           (the second shows q and k together account for the whole QK effect, no residual)
+site:   q_norm / k_norm output -- post-norm, PRE-RoPE, so the model applies rotary itself at
+        identical positions. Post-RoPE swapping would inject the donor's positional phase.
+STEP 1 - query vs key: MIXED, splits by head
+  attention-targeting share (sft arm): L13H2 q +1.18 k -0.14 | L13H13 q +0.99 k +0.21
+                                       L14H7 q +1.03 k +0.13 | L15H11 q +0.18 k +0.64
+  -> three earlier heads query-driven; L15H11 key-driven; sums 0.82-1.19 (near-additive)
+  margin: base q 27.9% k 24.0% both 59.2% | sft q 32.4% k 31.5% both 60.7%
+          null-head controls -0.1% to +0.2%, all n.s.
+  -> query dominates WHERE the early heads look; behaviourally the two sides are near-equal
+STEP 2 - upstream sweep of 26 components (attn+mlp, layers 0-12): DISTRIBUTED
+  24/26 (base) and 25/26 (sft) components move the query significantly
+  largest single = L11 mlp, +0.231 / +0.249 ; sum of the 26 shares = 1.80 / 1.51
+  KEY NEGATIVE RESULT: L11 mlp moves the QUERY most and BEHAVIOUR least (-0.058 / -0.031,
+  wrong sign). query-vs-margin correlation across components: +0.32 base, -0.15 sft.
+  -> selecting an upstream component on representation difference picks the wrong one
+  three-link standard passes: 15/104 (component x target x direction); exactly ONE component
+  passes in BOTH directions: the layer-7 MLP (13.7% one way, 26.0% the other)
+STEP 3 - confirming L7 MLP at n=100 with controls: it is a CONSTANT OFFSET
+  whole transplant        base 15.4%  sft 27.3%
+  another question's      base 22.9%  sft 21.4%   <- shuffled control REPRODUCES it
+  add ONLY the mean diff  base 22.4%  sft 28.8%   <- one fixed vector, zero question content
+  same mean, sign flipped base -6.1%  sft -20.5%  <- reverses
+  null site (L1 mlp)      base -0.5% n.s.  sft +0.8% n.s.
+  attention link: mean-only -0.0238 vs whole transplant -0.0221; flipped +0.0296
+  neutral prompts: n.s. both arms; accuracy 100% -> 96%/98%
+defects found:
+  1. My three-link criterion required the ATTENTION shift to be positive in BOTH hybridisation
+     directions. Patching Base's component into SFT should LOWER attention on the answer, so every
+     SFT-arm component behaving exactly as predicted was scored a failure. Direction-aware fix
+     took passes from 6/104 to 15/104 and made L7 MLP a both-directions survivor. Found by reading
+     the per-component table, not the summary count. Recomputed offline via --analyze-only.
+  2. The shuffled control appeared to fail and did not: shuffling preserves the MEAN, so it cannot
+     test question-specificity when the mechanism IS a mean shift. Same trap as EXP-015's
+     shuffled-pair control. Diagnosed by ADDING mean-only and sign-flipped arms rather than by
+     reinterpreting the original control after the fact.
+nulls kept:
+  18/26 (base) and 15/26 (sft) components move the query significantly but leave the margin CI
+  straddling zero; L7 MLP on neutral prompts n.s. in both arms; null site 0.002/0.003 n.s.
+interpretation:
+  The upstream change is a CONSTANT OFFSET, not a computation. SFT shifted the mean output of
+  upstream components; that bias, accumulating down the residual stream, re-aims the late heads'
+  queries toward the mentioned answer. A single fixed vector carrying no question information
+  reproduces transplanting a whole component, and reversing it reverses the behaviour. This
+  explains why the heads' own weights barely changed, why the change is QK not OV and input-driven
+  not weight-driven, and why it is spread thinly across 25 of 26 upstream components.
+  NOT measured: the summed contribution of all components; the key side upstream.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate

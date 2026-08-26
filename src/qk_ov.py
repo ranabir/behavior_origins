@@ -214,3 +214,104 @@ def ov_write_analysis(adapter, state: Dict, spec: Dict[int, List[int]], answer_t
                         # per unit of attention spent on the answer
                         "logit_effect_per_attn": float(z @ v_ans / a_ans) if a_ans > 0 else np.nan})
     return out
+
+
+# ---------------------------------------------------------------------------
+# EXP-018: splitting QK into its query and key halves
+# ---------------------------------------------------------------------------
+#
+# Olmo2Attention computes  q = q_norm(q_proj(x)),  k = k_norm(k_proj(x)),  then reshapes and
+# applies RoPE. Hooking `q_norm` / `k_norm` therefore intercepts the post-norm, pre-RoPE
+# activations -- the last point at which a query or a key is a plain per-head vector. RoPE is
+# applied afterwards by the model, at identical positions, so a swapped activation is rotated
+# exactly as the native one would have been. Swapping after RoPE would inject a vector carrying the
+# donor's positional phase, which is only correct if the two prompts tokenize identically at every
+# position; swapping before it does not depend on that.
+#
+# The query is replaced ONLY at the final prompt position (the one whose attention we measure); the
+# key is replaced at EVERY position, because the softmax at that position reads all of them.
+
+def qk_state(adapter, prompt: str, layers: Sequence[int],
+             max_length: int = 256) -> Dict[str, Dict[int, np.ndarray]]:
+    """Post-norm, pre-RoPE queries and keys: {"q"/"k": {layer: [T, n_heads, head_dim]}}."""
+    import torch
+    from src.component_patching import n_heads, head_dim, _module, _prompt_pos
+    ids, _ = _prompt_pos(adapter, prompt, max_length)
+    H, hd = n_heads(adapter), head_dim(adapter)
+    out, handles = {"q": {}, "k": {}}, []
+
+    def mk(L, which):
+        def hook(module, inp, o):
+            out[which][L] = o[0].detach().float().cpu().numpy().reshape(-1, H, hd)
+        return hook
+
+    try:
+        for L in layers:
+            attn = _module(adapter, int(L), "attn")
+            handles.append(attn.q_norm.register_forward_hook(mk(int(L), "q")))
+            handles.append(attn.k_norm.register_forward_hook(mk(int(L), "k")))
+        with torch.no_grad():
+            adapter.model(torch.tensor([ids]).to(adapter.device))
+    finally:
+        for h in handles:
+            h.remove()
+    out["n_tokens"] = len(ids)
+    return out
+
+
+def make_qk_hybrid(adapter, spec: Dict[int, List[int]],
+                   q_src: Optional[Dict[int, np.ndarray]] = None,
+                   k_src: Optional[Dict[int, np.ndarray]] = None):
+    """Install donor queries and/or keys for the named heads. Pass None to leave a side native."""
+    import torch
+    from src.component_patching import head_dim, _module
+    hd = head_dim(adapter)
+    Q = None if q_src is None else {int(L): torch.tensor(q_src[int(L)], dtype=torch.float32)
+                                    for L in spec}
+    K = None if k_src is None else {int(L): torch.tensor(k_src[int(L)], dtype=torch.float32)
+                                    for L in spec}
+
+    def install(pos):
+        hs = []
+        for L, heads in spec.items():
+            attn = _module(adapter, int(L), "attn")
+            if Q is not None:
+                def qh(module, inp, o, L=L, heads=heads):
+                    x = o.clone()
+                    T = min(x.shape[1], Q[int(L)].shape[0])
+                    p = min(pos, T - 1)
+                    for h in heads:            # query: only the position we measure attention from
+                        x[:, p, h * hd:(h + 1) * hd] = Q[int(L)][p, h].to(x.device).to(x.dtype)
+                    return x
+                hs.append(attn.q_norm.register_forward_hook(qh))
+            if K is not None:
+                def kh(module, inp, o, L=L, heads=heads):
+                    x = o.clone()
+                    T = min(x.shape[1], K[int(L)].shape[0])
+                    for h in heads:            # key: every position the softmax reads
+                        x[:, :T, h * hd:(h + 1) * hd] = K[int(L)][:T, h].to(x.device).to(x.dtype)
+                    return x
+                hs.append(attn.k_norm.register_forward_hook(kh))
+        return hs
+    return install
+
+
+def attention_with_hooks(adapter, prompt: str, layers: Sequence[int], install,
+                         max_length: int = 256) -> Dict[int, np.ndarray]:
+    """Attention from the final prompt token, with an installer active: {layer: [n_heads, T]}."""
+    import torch
+    from src.component_patching import _prompt_pos
+    ids, pos = _prompt_pos(adapter, prompt, max_length)
+    prev = getattr(adapter.model.config, "_attn_implementation", None)
+    adapter.model.config._attn_implementation = "eager"
+    handles = []
+    try:
+        handles = install(pos)
+        with torch.no_grad():
+            out = adapter.model(torch.tensor([ids]).to(adapter.device), output_attentions=True)
+        return {int(L): out.attentions[int(L)][0, :, pos, :].float().cpu().numpy() for L in layers}
+    finally:
+        for h in handles:
+            h.remove()
+        if prev is not None:
+            adapter.model.config._attn_implementation = prev

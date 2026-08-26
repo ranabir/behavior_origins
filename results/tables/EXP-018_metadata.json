@@ -1,0 +1,47 @@
+{
+  "experiment": "EXP-018",
+  "n": 100,
+  "causal_heads": [
+    [
+      13,
+      2
+    ],
+    [
+      13,
+      13
+    ],
+    [
+      14,
+      7
+    ],
+    [
+      15,
+      11
+    ]
+  ],
+  "null_heads": [
+    [
+      13,
+      0
+    ],
+    [
+      14,
+      11
+    ],
+    [
+      15,
+      12
+    ],
+    [
+      15,
+      2
+    ]
+  ],
+  "site": "q_norm / k_norm output \u2014 post-norm, pre-RoPE",
+  "query_positions": "final prompt token only",
+  "key_positions": "all prompt positions",
+  "self_install_max_error": {
+    "base": 0.0,
+    "sft": 0.0
+  }
+}

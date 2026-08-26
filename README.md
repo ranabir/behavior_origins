@@ -183,7 +183,7 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…25
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…29
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples}/
@@ -377,11 +377,69 @@ both), removing *what these heads read from the answer* is disproportionately co
 → **[`docs/experiments/EXP-017_qk_vs_ov.md`](docs/experiments/EXP-017_qk_vs_ov.md)**
 · figures `results/figures/EXP-017_fig{1..4}_*.png`
 
+## Mechanism — EXP-018 (what re-aims the heads?)
+
+EXP-017 showed the four causal heads target the mentioned answer more after SFT because their
+**inputs** changed, not their weights. This asks what upstream change does that.
+
+**Step 1 — query side or key side? Mixed, and it splits by head.** Hybrids built from activations at
+`q_norm`/`k_norm` (post-norm, **pre-RoPE**, so the model applies rotary itself). Installing the other
+checkpoint's q *and* k reproduces its attention **exactly (0.00e+00)**, so the split is a
+decomposition, not an approximation.
+
+| head | query share | key share |
+|---|---:|---:|
+| L13 H2 | **1.18** | −0.14 |
+| L13 H13 | **0.99** | 0.21 |
+| L14 H7 | **1.03** | 0.13 |
+| L15 H11 | 0.18 | **0.64** |
+
+Behaviourally the two sides are near-equal (query 28–32%, key 24–32%, together 59–61%; null-head
+controls n.s.).
+
+**Step 2 — the query change is distributed, and representation does not predict behaviour.** Sweeping
+all 26 upstream components (attn + mlp, layers 0–12): **24–25 of 26 move the query significantly**,
+none by more than 25%. And:
+
+> **L11 MLP moves the query more than any other component (+0.23 / +0.25) and moves behaviour
+> least — by −0.058 / −0.031, the wrong sign.** Across components the query/behaviour correlation is
+> +0.32 (Base) and −0.15 (SFT).
+
+Selecting an upstream component by how much its representation differs picks the wrong one. Under a
+three-link standard (query **and** attention **and** margin, each in the predicted direction),
+exactly one component passes in both directions: the **layer-7 MLP**.
+
+**Step 3 — and it turns out to be a constant offset, not a computation.**
+
+| L7 MLP, n=100 | Base ← SFT | SFT ← Base |
+|---|---:|---:|
+| transplant the whole write | 15.4% | 27.3% |
+| another question's write | 22.9% | 21.4% |
+| **add ONLY the cross-checkpoint mean** | **22.4%** | **28.8%** |
+| the same mean, sign flipped | −6.1% | −20.5% |
+| null site (L1 MLP) | −0.5% n.s. | +0.8% n.s. |
+
+Adding one fixed vector — the difference between the checkpoints' *mean* L7 MLP write, carrying no
+question information at all — reproduces transplanting the whole component, on both the attention
+link (−0.0238 vs −0.0221) and behaviour (+0.112 vs +0.106). Flipping its sign reverses both.
+Neutral accuracy holds (100% → 96%/98%).
+
+> **SFT shifted the mean output of upstream components. That constant bias, accumulating down the
+> residual stream, re-aims the late heads' queries toward the mentioned answer.**
+
+This explains the shape of everything before it: why the heads' own weights barely changed, why the
+change is QK rather than OV and input-driven rather than weight-driven, and why it is spread thinly
+across 25 of 26 components — a mean shift accumulates additively.
+
+→ **[`docs/experiments/EXP-018_upstream_query.md`](docs/experiments/EXP-018_upstream_query.md)**
+· figures `results/figures/EXP-018_fig{1,2,3}_*.png`
+
 ## Next experiment
 
-**Localise "upstream".** §3 shows the change is in what arrives at layers 13–15, not in the heads.
-Which earlier component produces it is unmeasured — the natural target is a layer-by-layer sweep of
-what feeds the four heads' query and key inputs, using the same shuffled-donor discipline.
+Two threads. (a) **How far does the mean-shift account go?** Each component was patched alone; the
+summed contribution of all 26 is unmeasured, as is whether the same one-vector substitution works at
+other sites. (b) **The key side** carries 24–32% of the behavioural gap and dominates L15 H11, and
+has not been traced upstream at all.
 
 ## Limitations
 
