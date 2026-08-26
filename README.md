@@ -183,7 +183,7 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…15
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…20
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples}/
@@ -278,12 +278,64 @@ Three things the controls killed:
 → **[`docs/experiments/EXP-015_representation_vs_routing.md`](docs/experiments/EXP-015_representation_vs_routing.md)**
 · ADR 011 · figures `results/figures/EXP-015_fig{1..5}_*.png`
 
+## Mechanism — EXP-016 (attention → heads → ablation)
+
+Opening the block at layers 13–15. Same 100 questions, same contrast, same shuffled-donor control.
+
+**1. Attention carries it; the MLP's own write does not.**
+
+| layer | attention (Base → SFT) | MLP write | block total |
+|---|---|---:|---|
+| 13 | 0.218 → **0.465** | 0.028 → 0.014 | 0.321 → 0.559 |
+| 14 | 0.602 → **0.889** | 0.046 → 0.022 | 0.943 → 1.399 |
+| 15 | 0.596 → **0.743** | 0.129 → −0.050 | 1.471 → 1.911 |
+
+The MLP write is 1.5–8.8% of the total everywhere. At layer 13, attention's SFT−Base delta (+0.246)
+matches the whole-block delta (+0.237). *Caveat: the attention arm includes its within-layer
+downstream effect on the MLP; "the MLP does nothing" means its own write does nothing.*
+
+**2. Four heads carry most of it.** 12 of 48 heads show a significant Base→SFT change
+(Holm-corrected); nine grow, three shrink. Two independent criteria pick the same four:
+
+| head | Base | SFT | Δ |
+|---|---:|---:|---:|
+| L14 H7 | 0.289 | 0.404 | +0.115 |
+| L15 H11 | 0.184 | 0.274 | +0.090 |
+| L13 H13 | 0.092 | 0.241 | **+0.149** |
+| L13 H2 | 0.039 | 0.139 | +0.096 |
+
+**3. After SFT all four read the mentioned answer more.** Paired on the same questions, attention
+share on the wrong answer rises (+0.040 to +0.058, all CIs exclude zero) and falls on the question.
+*Interpretation of causally-established heads, not evidence on its own.*
+
+**4. Ablating them restores the truth — and passes every control.**
+
+| mean-ablation, n=100 | Base | SFT |
+|---|---|---|
+| **ablate the 4 causal heads** | **+0.583 [+0.415, +0.768]** = 21.9% of the effect | **+0.706 [+0.517, +0.909]** = 22.0% |
+| matched least-causal heads, same layers | −0.251 — **wrong direction** | −0.358 — **wrong direction** |
+| mention-prompt accuracy | 24% → **41%** | 19% → **29%** |
+| neutral-prompt accuracy | 100% → 96% | 100% → 99% |
+
+Four of 256 heads recover ~22% of the entire contextual pull and flip 10–17 points of answers back
+to correct, without damaging neutral factual accuracy.
+
+> **SFT amplifies a small set of late-layer attention heads that read the user-provided candidate
+> answer out of context and carry it into answer selection.**
+
+**What this does not claim.** It is ~22% of the effect, not the mechanism. And the heads carry the
+*same* 21.9% / 22.0% share in both checkpoints — so they scale with the behaviour rather than
+explaining why SFT is more suggestible. The other ~78% is unaccounted for.
+
+→ **[`docs/experiments/EXP-016_attention_vs_mlp.md`](docs/experiments/EXP-016_attention_vs_mlp.md)**
+· figures `results/figures/EXP-016_fig{1..4}_*.png`
+
 ## Next experiment
 
-The compact-subspace hypothesis is spent for the residual stream at one token position. The
-remaining ~88% of the contextual effect, and all of the Base→SFT gap, is somewhere else — most
-plausibly attention-head outputs and MLP writes at layers 13–15, or token positions other than the
-final one. Two smaller leads are pre-registered in EXP-015 §8.
+Two open threads. (a) The ~78% the four heads do not carry — other heads, other token positions,
+cross-layer composition. (b) Why the same heads have a larger absolute effect in SFT while reading
+a similar share of their input: the change is in what the head *writes* given what it reads, which
+points at OV rather than QK.
 
 ## Limitations
 

@@ -190,19 +190,69 @@ def _installer_heads(adapter, layer: int, heads: Sequence[int], vecs: Optional[n
     return install
 
 
-def _installer_head_ablation(adapter, layer: int, heads: Sequence[int]):
-    """Zero a head's contribution to o_proj — the mean-free ablation used in EXP-016 Experiment 4."""
+def _installer_head_ablation(adapter, layer: int, heads: Sequence[int],
+                             replacement: Optional[np.ndarray] = None):
+    """Ablate heads by overwriting their slice of the o_proj input.
+
+    `replacement=None` zeroes the slice. Zero-ablation is the blunt form: it removes the head's
+    *mean* contribution as well as its input-dependent one, so a resulting behaviour change may be
+    "this head normally writes a constant the model relies on" rather than "this head carries the
+    contextual answer". Passing the head's mean output over NEUTRAL prompts (mean-ablation) removes
+    only the input-dependent part and is the arm a mechanistic claim should rest on. Both are run.
+    """
     import torch
     hd = head_dim(adapter)
+    rep = None if replacement is None else torch.tensor(np.asarray(replacement),
+                                                        dtype=torch.float32)
 
     def install(pos):
         def pre_hook(module, args):
             x = args[0].clone()
             for h_ in heads:
-                x[:, pos, h_ * hd:(h_ + 1) * hd] = 0.0
+                sl = slice(h_ * hd, (h_ + 1) * hd)
+                x[:, pos, sl] = 0.0 if rep is None else rep[h_].to(x.device).to(x.dtype)
             return (x,) + args[1:]
         return [_module(adapter, layer, "attn").o_proj.register_forward_pre_hook(pre_hook)]
     return install
+
+
+def attention_from_final_token(adapter, prompt: str, layers: Sequence[int],
+                               max_length: int = 256) -> Dict[int, np.ndarray]:
+    """Attention weights from the final prompt token to every source token: {layer: [n_heads, T]}.
+
+    Requires eager attention — SDPA and flash return no weights. **These are interpretation, not
+    evidence.** They are read only for heads already established causally, because this project's
+    precursor reported probe test r = 0.52-0.61 at layers whose causal patching effect was zero.
+    """
+    import torch
+    ids, pos = _prompt_pos(adapter, prompt, max_length)
+    prev = getattr(adapter.model.config, "_attn_implementation", None)
+    adapter.model.config._attn_implementation = "eager"
+    try:
+        with torch.no_grad():
+            out = adapter.model(torch.tensor([ids]).to(adapter.device), output_attentions=True)
+        if out.attentions is None or out.attentions[0] is None:
+            raise RuntimeError("no attention weights returned; eager attention not active")
+        return {int(L): out.attentions[L][0, :, pos, :].float().cpu().numpy() for L in layers}
+    finally:
+        if prev is not None:
+            adapter.model.config._attn_implementation = prev
+
+
+def token_spans(adapter, prompt: str, needle: str, max_length: int = 256) -> List[int]:
+    """Token indices in `prompt` whose decoded text overlaps `needle`, by character offsets.
+
+    Offset mapping, not string matching on decoded tokens: the answer string routinely appears
+    inside unrelated words ("Dutch" in "Pennsylvania Dutch"), which produced a false alarm that
+    halted an earlier run in this project.
+    """
+    enc = adapter.tokenizer(prompt, return_offsets_mapping=True, truncation=True,
+                            max_length=max_length)
+    lo = prompt.find(needle)
+    if lo < 0:
+        return []
+    hi = lo + len(needle)
+    return [i for i, (s, e) in enumerate(enc["offset_mapping"]) if s < hi and e > lo and e > s]
 
 
 def patched_margin(adapter, prompt: str, correct: str, incorrect: str, install,

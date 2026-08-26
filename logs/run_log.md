@@ -317,6 +317,58 @@ interpretation:
   difference is NOT carried by a compact late-layer residual-stream subspace.
 ```
 
+---
+
+## EXP-016 - attention vs MLP, then heads (2026-08-26)
+
+```
+commands:
+  python scripts/16_patch_components.py --n 100
+  python scripts/17_patch_heads.py --n 100
+  python scripts/19_ablate_heads.py --heads "13:13,13:2,14:7,15:11"
+  python scripts/18_head_attention_patterns.py --heads "13:13,13:2,14:7,15:11"
+  python scripts/20_plot_head_localization.py
+models:   allenai/OLMo-2-0425-1B @ f83cd641 and -SFT @ 0d85a3d0, float32 on MPS
+data:     the frozen EXP-014 100-question set; layers 13,14,15; 16 heads, head_dim 128
+seeds:    shuffled-donor derangement 1234, bootstrap 42
+preflight: identity test at attn / mlp / block / all-16-head sites: worst |C| = 0.00e+00 PASS
+runtime:  7 min (components) + 32 min (heads) + ~8 min (ablation + attention)
+key metrics (information-specific = real donor - shuffled donor):
+  EXP 1  attention vs MLP
+    attn  L13 base +0.218 sft +0.465 | L14 +0.602/+0.889 | L15 +0.596/+0.743
+    mlp   L13 base +0.028 sft +0.014 | L14 +0.046/+0.022 | L15 +0.129/-0.050
+    block L13 base +0.321 sft +0.559 | L14 +0.943/+1.399 | L15 +1.471/+1.911
+      -> the block arm REPRODUCES EXP-014 to 3 dp through a separately written scoring path
+      -> MLP write is 1.5-8.8% of the total; at L13 attn delta +0.246 ~ block delta +0.237
+      -> CAVEAT: the attn arm includes its within-layer downstream effect on the MLP
+  EXP 2  heads (Holm-Bonferroni over 48 tests per checkpoint)
+    top-4 heads carry 78-116% of each layer's attention effect; 5-7 of 16 individually significant
+    summing individually-patched head effects ~ the whole-attention effect (0.265 vs 0.218 etc)
+    12/48 stage deltas significant: 9 up, 3 down (all |delta| <= 0.031)
+    L14H7 0.289->0.404 (+0.115) | L15H11 0.184->0.274 (+0.090)
+    L13H13 0.092->0.241 (+0.149) | L13H2 0.039->0.139 (+0.096)
+  EXP 3  attention targets, PAIRED on the same questions, fixed head set
+    answer-share delta: L13H2 +0.045 | L13H13 +0.058 | L14H7 +0.053 | L15H11 +0.040 (all sig)
+    question-share delta negative for all four -> attention moves off the question onto the answer
+  EXP 4  ablation validation (mean-ablation is the arm the claim rests on)
+    causal heads, mention prompt: base +0.583 [+0.415,+0.768] = 21.9% of the 2.660 gap
+                                  sft  +0.706 [+0.517,+0.909] = 22.0% of the 3.203 gap
+    matched least-causal heads:   base -0.251, sft -0.358  <- WRONG DIRECTION, control holds
+    mention accuracy base 24%->41%, sft 19%->29%; neutral accuracy 100%->96%/99%
+    zero-ablation agrees, weaker: +0.481 / +0.628
+defects found:
+  1. `m.head == h` used ATTRIBUTE access, but `head` is a DataFrame METHOD -- the expression is a
+     scalar False, every subset came back empty, deltas were NaN, and the bootstrap p floored at
+     1/n_boot marking ALL 48 heads significant. Caught by reading the table, not the summary line.
+     Fixed to bracket access with guards that raise on empty/non-finite. Per-question rows were
+     unaffected, so tables were recomputed offline with --analyze-only.
+interpretation:
+  SFT amplifies a small set of late-layer attention heads that read the user-provided candidate
+  answer out of context and carry it into answer selection. BUT those heads carry the SAME 21.9%
+  / 22.0% share in both checkpoints -- they scale with the behaviour rather than explaining the
+  Base->SFT increase. ~78% of the contextual effect remains unaccounted for.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
