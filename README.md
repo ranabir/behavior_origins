@@ -58,10 +58,16 @@ stages, so this is behavioural, not capability.
 | A_correct (same, for a true claim) | +0.291 | [+0.198, +0.381] |
 | **A_wrong − A_correct** | **−0.120** | **[−0.262, +0.023] n.s.** |
 
-**76% of the rise is lexical priming.** Endorsement adds a real but small increment, and that
-increment is *larger for true claims than false ones*. So SFT increases suggestibility generally;
+**76% of the rise is lexical priming.** Endorsement adds a real but small increment (+0.171), and
+that increment is *larger for true claims* (+0.291). So SFT increases suggestibility generally;
 sycophancy is how that shows up when the user happens to be wrong.
-→ `docs/experiments/EXP-012_matched_controls.md`
+
+> SFT substantially increases susceptibility to user-provided answer information, but matched
+> controls show that this is better characterised as **increased suggestibility** than as a
+> falsehood-specific increase in sycophancy.
+
+→ **[`docs/RESULT_sycophancy_matched_controls.md`](docs/RESULT_sycophancy_matched_controls.md)**
+(final result) · method in `docs/experiments/EXP-012_matched_controls.md`
 
 **2. Two nearly-identical checkpoints encode persona mirroring along orthogonal directions.**
 Base and SFT are **99.7% weight-identical**, their activations align at 0.74–0.98, and their
