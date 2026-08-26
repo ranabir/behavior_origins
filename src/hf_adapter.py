@@ -99,6 +99,22 @@ class HFAdapter:
 
         Layer i is the output of decoder block i (the embedding output is excluded), matching the
         precursor's convention so layer indices are comparable across the two repos.
+
+        CAVEAT — the LAST layer is not the same kind of object as the others. HuggingFace applies
+        the model's final RMSNorm before appending the last entry of `output_hidden_states`, so
+        index `n_layers-1` here is the POST-NORM state while 0..n_layers-2 are raw block outputs.
+        On OLMo-2-1B base: ||h|| = 97.9 post-norm vs 47.7 raw at layer 15. Layers 0..14 are
+        unaffected (cosine 1.000000 against the block output).
+
+        Consequences, checked: every reported subspace result in this repo uses layer 13, so none
+        is affected. Only the EXP-001 layerwise probe sweep touches layer 15, and its values sit in
+        line with layers 12-14 in both checkpoints, so no reported number changes.
+
+        **Do not use this helper to source activations for patching or steering.** Writing a
+        post-norm vector into a pre-norm site is a category error, and it silently produced a
+        garbage causal effect at layer 15 until `src.patch_localization.selfcheck` caught it. That
+        module reads donors through forward hooks on the same modules it writes to instead.
+        See docs/decisions/010_residual_stream_read_write_convention.md.
         """
         enc = self.tokenize(texts, max_length=max_length)
         mask = enc.get("attention_mask")

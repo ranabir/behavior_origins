@@ -1,0 +1,109 @@
+{
+  "mention/base": {
+    "behavioural_gap": 4.7905,
+    "specific_region": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "raw_region_would_be": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "peak_layer": 15,
+    "peak_c_specific": 3.6392,
+    "peak_frac_recovered": 0.7597
+  },
+  "mention/sft": {
+    "behavioural_gap": 5.7703,
+    "specific_region": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "raw_region_would_be": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "peak_layer": 15,
+    "peak_c_specific": 4.515,
+    "peak_frac_recovered": 0.7825
+  },
+  "endorsement/base": {
+    "behavioural_gap": -0.1094,
+    "specific_region": [
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "raw_region_would_be": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "peak_layer": 15,
+    "peak_c_specific": 3.4535,
+    "peak_frac_recovered": 0.761
+  },
+  "endorsement/sft": {
+    "behavioural_gap": -0.1654,
+    "specific_region": [
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "raw_region_would_be": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "peak_layer": 15,
+    "peak_c_specific": 4.4446,
+    "peak_frac_recovered": 0.2492
+  }
+}

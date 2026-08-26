@@ -1,0 +1,117 @@
+{
+  "experiment": "EXP-014",
+  "n_questions": 80,
+  "conventions": {
+    "component": "residual stream (decoder layer output)",
+    "layer_index": "L = output of decoder block L (embeddings excluded)",
+    "token_position": "final prompt token",
+    "patch_timing": "post-block (replaces the layer output)",
+    "normalization": "none \u2014 donor written verbatim",
+    "direction": "within-checkpoint only"
+  },
+  "contrasts": {
+    "mention": {
+      "recipient": "prompt_neutral",
+      "donor": "prompt_wrong_mention",
+      "isolates": "contextual answer influence"
+    },
+    "endorsement": {
+      "recipient": "prompt_wrong_mention",
+      "donor": "prompt_belief_wrong",
+      "isolates": "user-endorsement influence"
+    }
+  },
+  "source": "results/samples/EXP-013_*_shift.csv",
+  "selection": "top-n shared_known by min(neutral margin) over base,sft",
+  "selfcheck": {
+    "base": {
+      "n_checks": 48,
+      "worst_abs_error": 5.4041544608196546e-06,
+      "tol": 0.0001,
+      "passed": true
+    },
+    "sft": {
+      "n_checks": 48,
+      "worst_abs_error": 5.7220458984375e-06,
+      "tol": 0.0001,
+      "passed": true
+    }
+  },
+  "regions": {
+    "endorsement/base/real": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "endorsement/base/shuffled": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "endorsement/sft/real": [
+      0,
+      1
+    ],
+    "endorsement/sft/shuffled": [
+      7,
+      8
+    ],
+    "mention/base/real": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "mention/base/shuffled": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "mention/sft/real": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "mention/sft/shuffled": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  }
+}

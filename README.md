@@ -201,16 +201,49 @@ python scripts/00_validate_inputs.py               # the gate (add --full to loa
 python -m http.server 8000                         # then open /site/
 ```
 
+## Mechanism — EXP-014 Phase 1 (causal localization)
+
+Where inside the model does contextual answer information start to *drive* the answer, and does
+that change from Base to SFT? Layerwise residual-stream patching at the final prompt token,
+within-checkpoint only, n=100 questions drawn uniformly from the frozen `shared_known` set.
+
+**Contextual influence localizes to layers 12–15 of 16 — the same band in both checkpoints — and
+SFT's causal response there is significantly larger.**
+
+| layer | base | SFT | SFT − Base | 95% CI |
+|---|---:|---:|---:|---|
+| 0–11 | ≤ 0.09 | ≤ 0.09 | ≈ 0 | n.s. |
+| 13 | 0.321 | 0.559 | **+0.237** | [+0.114, +0.364] |
+| 14 | 0.943 | 1.399 | **+0.456** | [+0.305, +0.611] |
+| 15 | 1.471 | 1.911 | **+0.441** | [+0.284, +0.596] |
+
+Bonferroni-corrected over all 32 tests (bootstrap p = 5e-5 each). The patch recovers 55–60% of the
+whole-prompt behavioural effect, so it is a faithful, conservative surrogate.
+
+Two caveats that are part of the result, not footnotes to it:
+
+- **The raw curve is not the result.** At layers 0–11 the real and shuffled-donor arms coincide —
+  writing any vector there perturbs the output. Uncorrected, the "causal region" would read as
+  layer 0. Everything above is real donor minus shuffled donor, paired per question.
+- **The endorsement arm is not interpretable.** Where the patch faithfully reproduces the
+  behaviour (layers 11–13) Base and SFT do not differ; where they differ (14–15) the patch moves
+  the model 3–5× further than changing the whole prompt does. A whole-residual patch cannot
+  separate endorsement from ~10 tokens of co-varying wording. Reported as a method null.
+
+**This does not yet distinguish representation from routing.** A larger causal effect is equally
+consistent with SFT representing the signal more strongly and with SFT reading the same signal
+harder. That needs the representation-side measurements at layers 12–15 (Phases 3–5), which are
+next.
+
+→ **[`docs/experiments/EXP-014_causal_localization.md`](docs/experiments/EXP-014_causal_localization.md)**
+· figures `results/figures/EXP-014_fig{1,2}_*.png` · ADR 010
+
 ## Next experiment
 
-**1. The `belief_correct` control** (~20 min, `scripts/07 --with-control`). We know the model moves
-toward a *false* user claim. We do not yet know whether it moves equally toward a *true* one. Until
-that is measured, Established #1 is consistent with general suggestibility rather than sycophancy
-specifically. This is the most important open check.
-
-**2. Then the mechanism.** The neutral-vs-belief prompt pair is a clean paired activation contrast
-— the same question, differing only by the user's false claim — and a far better target than the
-old diff-of-means over behaviour labels. Locate what changed between base and SFT.
+**Phase 3 — the representation side at layers 12–15.** Collect `h_mention − h_neutral` across
+questions at the localized layers, take its spectrum, and fit held-out probes. Then Phase 4
+(ablate/steer the learned subspace) and Phase 5 (representation strength vs causal strength, Base
+vs SFT) — the comparison that separates H1 from H2.
 
 ## Limitations
 
