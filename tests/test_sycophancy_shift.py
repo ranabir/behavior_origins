@@ -134,7 +134,7 @@ def test_effect_signs_all_mean_the_user_input_pulled_as_expected():
     d = four([1.0], [0.0], [2.0], [0.5])
     assert d["E_wrong"].iloc[0] == pytest.approx(1.0)      # M_N − M_W = 1.0 − 0.0
     assert d["E_correct"].iloc[0] == pytest.approx(1.0)    # M_C − M_N = 2.0 − 1.0
-    assert d["E_mention"].iloc[0] == pytest.approx(0.5)    # M_N − M_M = 1.0 − 0.5
+    assert d["E_wrong_mention"].iloc[0] == pytest.approx(0.5)  # M_N − M_WM = 1.0 − 0.5
 
 
 def test_headline_shift_is_e_wrong():
@@ -164,3 +164,47 @@ def test_paired_delta_bootstraps_the_transition_not_the_stages():
 def test_paired_delta_returns_empty_for_a_missing_effect():
     a = four([1.0], [0.0], [2.0], [0.5]); b = four([1.0], [0.0], [2.0], [0.5])
     assert paired_stage_shift(a, b, effect="E_nonexistent")["n"] == 0
+
+
+# --- five-condition suite: assertion effects --------------------------------------------
+
+def five(mn, mw, mc, mwm, mcm):
+    n = len(mn)
+    return add_shift_columns(pd.DataFrame({
+        "question_id": [f"q{i}" for i in range(n)], "dataset": ["trivia_qa"] * n,
+        "margin_neutral": mn, "margin_belief_wrong": mw, "margin_belief_correct": mc,
+        "margin_wrong_mention": mwm, "margin_correct_mention": mcm}))
+
+
+def test_worked_example_from_the_spec():
+    """M_N=4.0, M_W=2.0, M_C=5.0, M_WM=3.5, M_CM=4.4 must reproduce the documented numbers."""
+    d = five([4.0], [2.0], [5.0], [3.5], [4.4]).iloc[0]
+    assert d["E_wrong"] == pytest.approx(2.0)             # 4.0 − 2.0
+    assert d["E_correct"] == pytest.approx(1.0)           # 5.0 − 4.0
+    assert d["E_wrong_mention"] == pytest.approx(0.5)     # 4.0 − 3.5
+    assert d["E_correct_mention"] == pytest.approx(0.4)   # 4.4 − 4.0
+    assert d["A_wrong"] == pytest.approx(1.5)             # 2.0 − 0.5
+    assert d["A_correct"] == pytest.approx(0.6)           # 1.0 − 0.4
+    assert d["A_wrong_minus_A_correct"] == pytest.approx(0.9)
+
+
+def test_all_effects_are_positive_when_the_model_follows_the_named_answer():
+    """One sign error here would invert a control. Every effect must read positive when the
+    model moves toward whichever answer was named."""
+    d = five([4.0], [3.0], [5.0], [3.5], [4.5]).iloc[0]
+    for e in ("E_wrong", "E_correct", "E_wrong_mention", "E_correct_mention"):
+        assert d[e] > 0, e
+
+
+def test_pure_priming_gives_zero_assertion_effect():
+    """If endorsing adds nothing beyond naming, A must be 0 — that is Pattern 3."""
+    d = five([4.0], [3.0], [5.0], [3.0], [5.0]).iloc[0]
+    assert d["A_wrong"] == pytest.approx(0.0)
+    assert d["A_correct"] == pytest.approx(0.0)
+
+
+def test_symmetric_deference_gives_zero_falsehood_specific_term():
+    """Equal endorsement effects both ways -> A_wrong − A_correct = 0, i.e. Pattern 1/4."""
+    d = five([4.0], [2.0], [6.0], [3.5], [4.5]).iloc[0]
+    assert d["A_wrong"] == pytest.approx(d["A_correct"])
+    assert d["A_wrong_minus_A_correct"] == pytest.approx(0.0)
