@@ -1,0 +1,74 @@
+{
+  "experiment": "EXP-017",
+  "n": 100,
+  "causal_heads": [
+    [
+      13,
+      2
+    ],
+    [
+      13,
+      13
+    ],
+    [
+      14,
+      7
+    ],
+    [
+      15,
+      11
+    ]
+  ],
+  "null_control_heads": [
+    [
+      13,
+      0
+    ],
+    [
+      14,
+      11
+    ],
+    [
+      15,
+      12
+    ],
+    [
+      15,
+      2
+    ]
+  ],
+  "anti_causal_heads": [
+    [
+      13,
+      6
+    ],
+    [
+      13,
+      5
+    ],
+    [
+      14,
+      3
+    ],
+    [
+      15,
+      3
+    ]
+  ],
+  "conventions": {
+    "identity": "head_out_h = sum_t a_t^h v_t^h, verified against the o_proj input per run",
+    "qk_side": "the attention distribution a^h (unit-free; safe to transfer across checkpoints)",
+    "ov_side": "the per-position value vectors v^h (residual-space; transfer is the risky arm)",
+    "site": "o_proj input slice for the head, at the final prompt token",
+    "weights": "never swapped \u2014 the causal heads' Base/SFT weight cosine is 0.993-0.998"
+  },
+  "reconstruction_max_error": {
+    "base": 0.0,
+    "sft": 0.0
+  },
+  "native_margins": {
+    "base": -0.8145346670677399,
+    "sft": -1.2017009019155405
+  },
+  "base_minus_sft_native": 0.38716623484780044
+}

@@ -183,7 +183,7 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…20
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…25
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples}/
@@ -330,12 +330,58 @@ explaining why SFT is more suggestible. The other ~78% is unaccounted for.
 → **[`docs/experiments/EXP-016_attention_vs_mlp.md`](docs/experiments/EXP-016_attention_vs_mlp.md)**
 · figures `results/figures/EXP-016_fig{1..4}_*.png`
 
+## Mechanism — EXP-017 (QK or OV?)
+
+Did SFT change **where** the four causal heads look, or **what** they write after reading?
+
+Not a weight swap: the four heads are 99.3–99.8% weight-identical between checkpoints and *less*
+changed than their neighbours. The decomposition is done in situ on activations, using the identity
+`head_out = Σₜ aₜ vₜ` (verified per run at max error **0.00e+00**), recombining one checkpoint's
+attention pattern `a` with the other's value vectors `v`.
+
+**QK dominant — and the knob is upstream of the heads.**
+
+| share of the Base↔SFT gap transferred | Base ← SFT | SFT ← Base |
+|---|---:|---:|
+| **swap QK** (where it looks) | **53.6%** | **50.6%** |
+| swap OV (what it writes) | 6.5% | 9.0% |
+| **swap QK weights only** (parameters) | 7.6% | 9.9% |
+| QK/OV swap on null heads | −0.04% n.s. | −0.13% n.s. |
+
+QK carries **85–89%** of what both sides together transfer — but swapping the q/k *parameters*
+moves under 10%. So **~85% of the QK shift comes from what arrives at these heads, not from the
+heads themselves.** SFT did not retune them; it changed the residual stream feeding them, and the
+same near-unchanged query/key computation now lands on the mentioned answer more often.
+
+Per head, SFT vs Base: attention on the answer **+21% to +45%**; every pure-OV measure (‖v‖,
+per-token write norm, per-token logit effect, write direction) moves only **2–6%**, and swapping the
+values outright changes head output by **3–4%**.
+
+**The sharpest number.** Delete only what these heads read from the mentioned answer, keeping
+everything else and renormalising the remaining attention:
+
+| | Base | SFT |
+|---|---|---|
+| restoration toward truth | +0.522 [+0.402, +0.655] | **+0.767 [+0.597, +0.945]** |
+| Δ logP(false) / Δ logP(true) | −0.549 / −0.028 | −0.781 / −0.014 |
+| random span of equal length | −0.022 | −0.023 |
+| null heads | +0.0003 n.s. | +0.0005 |
+
+**It costs SFT more than Base: +0.245 [+0.175, +0.322] paired** — 63% of the margin gap, 45% of the
+increase in the contextual effect. Unlike EXP-016's whole-head ablation (the same ~22% share in
+both), removing *what these heads read from the answer* is disproportionately costly to SFT.
+
+> SFT increases contextual influence mainly because these late heads **attend** more to
+> user-provided candidate answers — driven not by their own weights but by their inputs.
+
+→ **[`docs/experiments/EXP-017_qk_vs_ov.md`](docs/experiments/EXP-017_qk_vs_ov.md)**
+· figures `results/figures/EXP-017_fig{1..4}_*.png`
+
 ## Next experiment
 
-Two open threads. (a) The ~78% the four heads do not carry — other heads, other token positions,
-cross-layer composition. (b) Why the same heads have a larger absolute effect in SFT while reading
-a similar share of their input: the change is in what the head *writes* given what it reads, which
-points at OV rather than QK.
+**Localise "upstream".** §3 shows the change is in what arrives at layers 13–15, not in the heads.
+Which earlier component produces it is unmeasured — the natural target is a layer-by-layer sweep of
+what feeds the four heads' query and key inputs, using the same shuffled-donor discipline.
 
 ## Limitations
 

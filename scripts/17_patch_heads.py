@@ -94,7 +94,7 @@ def main() -> int:
 
     # paired SFT - Base per head, on the same questions.
     # NOTE: column access is by BRACKET, not attribute. `m.head` resolves to DataFrame.head -- the
-    # method -- so `m.head == h` is a scalar False and every subset comes back empty. That produced
+    # method -- so `m["head"] == h` is a scalar False and every subset comes back empty. That produced
     # an all-NaN delta table whose p-values then floored at 1/n_boot and reported all 48 heads as
     # significant. Bracket access, plus the emptiness guard below.
     dr = []

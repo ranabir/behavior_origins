@@ -369,6 +369,65 @@ interpretation:
   Base->SFT increase. ~78% of the contextual effect remains unaccounted for.
 ```
 
+---
+
+## EXP-017 - QK vs OV for the four causal heads (2026-08-26)
+
+```
+commands:
+  python scripts/21_qk_ov_hybrid.py --n 100
+  python scripts/22_ov_write_analysis.py --n 100
+  python scripts/23_answer_write_ablation.py --n 100
+  python scripts/24_qk_weight_vs_input.py --n 100
+  python scripts/25_plot_qk_ov.py
+models:  allenai/OLMo-2-0425-1B @ f83cd641 and -SFT @ 0d85a3d0, float32 on MPS
+data:    frozen EXP-014 100-question set; heads L13H2, L13H13, L14H7, L15H11
+seeds:   pattern permutation 1000+i, random span 11, bootstrap 42 (4000 draws)
+preflight: identity max |sum_t a_t v_t - oproj_in| = 0.00e+00, both checkpoints, every run
+design note: NOT a weight swap. The four causal heads are 99.3-99.8% weight-identical between
+  checkpoints and LESS changed than the other 44 heads in L13-15 (W_Q cos 0.99425 vs 0.99223), so
+  swapping matrices would answer a different question. Decomposition is in situ on activations.
+key metrics (share of the 0.387 Base<->SFT mention-margin gap transferred):
+  swap QK (pattern)     base 53.6%  sft 50.6%     <- PRIMARY
+  swap OV (values)      base  6.5%  sft  9.0%
+  swap both             base 64.5%  sft 56.0%     -> QK is 85-89% of the two together
+  swap QK WEIGHTS only  base  7.6%  sft  9.9%     -> ~85% of the QK shift is INPUT-driven
+  null-head controls    base -0.04% n.s.  sft -0.13% n.s.
+  anti-causal heads     base -42%   sft -34%      (wrong direction, matching their own deltas)
+  permuted targeting    base -165%  sft +216%     (targeting destroyed -> stops pulling to the lie)
+per-head change, SFT vs Base:
+  attention on answer  +38% / +45% / +28% / +21%          <- QK
+  ||v|| at answer      +5.4% / +5.6% / +4.8% / +3.5%      <- OV
+  per-token logit eff  +2.7% / +3.1%ns / +2.8%ns / +1.9%ns
+  direct value swap changes head output norm by only 3-4%
+targeted ablation (delete only what the heads read from the answer, renormalised):
+  base +0.522 [+0.402,+0.655]   sft +0.767 [+0.597,+0.945]
+  dlogP(false) -0.549 / -0.781 ; dlogP(true) -0.028 / -0.014   -> specific, not flattening
+  random equal-length span -0.022/-0.023 ; null heads +0.0003 n.s.
+  SFT - Base = +0.245 [+0.175,+0.322] = 63% of the margin gap, 45% of the contextual increase
+defects found:
+  1. write_norm_from_answer was reported as OV evidence and is NOT an OV measure -- it is a NORM of
+     an attention-weighted sum, so concentrating attention reduces cancellation between v_t terms
+     and inflates it even with v_t unchanged. It rose x1.31-2.64 while individual ||v_t|| rose only
+     x1.03-1.05. Corrected: pure-OV columns added, norm columns relabelled mixed_a_times_v. The
+     corrected numbers AGREE with the causal result; the mislabelled one appeared to contradict it.
+  2. logit_effect_per_attn also misfiled as pure OV -- attention-WEIGHTED, so within-span
+     reweighting is still QK. +5-15% vs +2-3% unweighted; the difference is the QK shift. Refiled.
+  3. first control-head set was "least causal", which selected the three heads with significantly
+     NEGATIVE stage deltas. Replaced with genuine nulls; anti-causal set kept as a labelled arm.
+  4. qk_shuffled control never ran (needed a same-length donor prompt). Replaced with position
+     permutation, which is a targeting-destruction arm, not the null control intended. Labelled.
+  5. `.head` attribute shadowing, THIRD occurrence. tests/test_no_dataframe_attr_shadowing.py now
+     fails the suite on attribute access to any column whose name is a pd.DataFrame attribute,
+     checked per file against that file's own column labels.
+interpretation:
+  QK-DOMINANT, and the knob is upstream. SFT increases contextual influence mainly because these
+  late heads attend more to user-provided candidate answers -- not because their own q/k weights
+  changed (99.3-99.8% identical, under 10% of the effect) but because the residual stream arriving
+  at layers 13-15 changed. The OV write is essentially unchanged on every pure measure.
+  NOT localised: which upstream component produces the changed input.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
