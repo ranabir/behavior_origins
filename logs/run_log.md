@@ -647,6 +647,34 @@ interpretation:
   docs/RESULT_mechanism.md refined; finding 8 downgraded.
 ```
 
+---
+
+## End-to-end verification (2026-08-27)
+
+```
+commands:
+  python -m pytest -q                                   -> 251 passed
+  python scripts/00_validate_precursor_results.py       -> 75/75 precursor claims
+  python scripts/00_validate_own_results.py             -> 91/91 of OUR claims (NEW)
+  python scripts/00_validate_inputs.py --full           -> 20 passed, 1 FAILED, 0 skipped
+  python scripts/00_validate_inputs.py --full --layers 13 14 15
+  all 7 plotting scripts re-run                         -> 29/29 figures byte-identical
+figure determinism: every plotting script loads CSVs only; regenerating from tables reproduces
+  all 29 experiment figures byte-for-byte, so no hard-coded value survives anywhere.
+GATE V5 NOW FAILS (it had always been SKIPped, because it needs --full):
+  rank-2 opinion-mirroring ablation moves behaviour 0.0000 at layers [9,10,11]
+                                                    0.0132 at layers [13,14,15]
+  threshold 0.05 (>2 flips of 76 sycophantic prompts)
+  -> WITHDRAWN #8: the Provisional rank-2 opinion-mirroring claim (0.033 flip, 4.7x random,
+     p=0.054). It was always only suggestive; the gate settles it. The Provisional section is
+     now empty.
+  -> This is CORROBORATION for the mechanism work, not a problem for it. EXP-014 measured
+     layers <=11 as causally inert (L9 0.077, L10 0.091, L11 0.153) and V5 -- written before
+     EXP-014 -- now fails exactly there. The mechanism results use a different task, use head
+     ablation and activation patching rather than a fitted subspace, and chose their band
+     causally rather than by decodability, which is the error V5 exists to catch.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate

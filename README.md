@@ -115,11 +115,7 @@ precursor are measurements of **opinion mirroring** and are labelled as such. Di
 
 ## Provisional
 
-**The rank-2 opinion-mirroring subspace may carry real behavioral information.** Median over five estimator draws is
-**0.033** targeted flip against a best random-subspace control of 0.007 (**4.7×**), with 4 of 5
-draws beating every random control. Exact permutation test **p = 0.054**, one-sided. Suggestive,
-not significant, and small in absolute terms (~5 flipped prompts of ~150).
-**Rank 1 is causally inert** — beaten by a random direction. → EXP-007 + correction
+*(Empty. The one entry here was withdrawn on 2026-08-27 — see Withdrawn #8.)*
 
 ## Withdrawn — do not cite
 
@@ -137,6 +133,15 @@ not significant, and small in absolute terms (~5 flipped prompts of ~150).
 7. ~~"Post-training does not change sycophancy (base→RLVR +0.009, n.s.)"~~ — measured on
    opinion-mirroring data with no ground truth. Against ground truth, base→SFT is
    **+0.699 [+0.563, +0.848]**. See Established #1 and ADR 009.
+8. ~~"The rank-2 opinion-mirroring subspace may carry real behavioral information (0.033 targeted
+   flip, 4.7× random, p = 0.054)"~~ — **fails gate check V5**. Run with `--full`, the rank-2
+   ablation moves behaviour by **0.0000** at layers 9–11 and **0.0132** at 13–15, against a
+   threshold of 0.05. It was always only suggestive (p = 0.054); the gate settles it. Consistent
+   with EXP-014, which measured layers ≤11 as causally inert, and with EXP-015, where the analogous
+   contextual subspace at layer 13 recovered just 12% of its effect. **This does not touch the
+   mechanism results** (EXP-014–021), which are a different task, use head ablation and activation
+   patching rather than a fitted subspace, and chose their layer band causally rather than by
+   decodability — the very error V5 exists to catch.
 
 ## Precursor result — reported, but never controlled
 
