@@ -183,7 +183,7 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…37
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…40
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples,activations}/
@@ -477,6 +477,40 @@ The key-side branch (L15 H11) is kept separate and is **not** claimed as explain
 
 → **[`docs/experiments/EXP-019_mean_shift_mediation.md`](docs/experiments/EXP-019_mean_shift_mediation.md)**
 · figures `results/figures/EXP-019_fig{1..4}_*.png`
+
+## Replication — EXP-021 · 16 of 19 predictions held
+
+The whole chain re-tested on **250 questions none of it was measured on**, against 19 predictions
+committed to git *before* the run (`98201b7`). Nothing re-selected — same heads, same layers, same
+seeds.
+
+**Replicated, several more strongly than originally:**
+
+| | | original | replication (n=250) |
+|---|---|---|---|
+| P8/P9 | ablating the four heads restores truth | +0.583 / +0.706, 22% | **+0.663 / +0.815, 28.0% / 27.7%** |
+| P11 | neutral accuracy preserved | 96–99% | **0.96 / 0.98** |
+| P12–14 | QK dominates OV | 53.6/50.6 vs 6.5/9.0 | **53.9/50.2 vs 9.3/11.4**, QK share 85%/82% |
+| P15 | input-driven, not weight-driven | 7.6 / 9.9% | **6.1 / 8.1%** |
+| P16/17 | query for the early heads, key for L15H11 | — | q +1.09/+0.97/+0.96; L15H11 k **+0.81** |
+| P3 | SFT larger in the band | — | L13 **+0.253**, L14 **+0.448**, tighter CIs |
+
+**Three failures, two of them threshold refinements:**
+
+- **P1** — the band is a *ramp*, not a cliff. Inert through layer 10 (≤0.09), rising at 11 (0.17),
+  dominant from 13. "Inert for eleven layers then turns on sharply" overstated it.
+- **P5** — attention's share at layer 15 is 0.30, below the predicted 0.35. It is 0.42–0.66 at
+  layers 13–14 and the MLP is ≤0.14 everywhere, so the attention-over-MLP conclusion stands.
+- **P18 — a real downgrade.** Question-independence holds in the Base→SFT direction (demeaned
+  +0.035 [−0.063, +0.133] n.s.) but **fails in reverse**: +0.134 [+0.014, +0.261], significant, with
+  the mean accounting for only 49% rather than 128%. At n=100 there was no power to see it. **This
+  was the one claim that survived EXP-020**, and it is now *predominantly* rather than *entirely*
+  question-independent.
+
+> **The causal core replicated on data it was never fitted to. The upstream account is weaker than
+> reported.**
+
+→ **[`docs/RESULT_replication.md`](docs/RESULT_replication.md)**
 
 ## Mechanism — EXP-020 (the compositional correction) · FAILURE
 

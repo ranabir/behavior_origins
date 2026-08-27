@@ -604,6 +604,49 @@ carried by the four heads; the L15H11 key side; and the modest behavioural effec
 bypasses attention.
 ```
 
+---
+
+## EXP-021 - end-to-end replication on never-used questions (2026-08-27)
+
+```
+commands:
+  python scripts/38_replicate_chain.py --n 250
+  python scripts/40_replicate_weight_arm.py --n 250
+  python scripts/39_evaluate_replication.py
+pre-registration: docs/experiments/EXP-021_PREREGISTRATION.md, committed 98201b7 BEFORE the run
+data:   250 shared_known questions, seed 2026, ZERO overlap with the EXP-014 evaluation set (100)
+        or the EXP-019 delta-estimation split (150). Pool was 492.
+        Sample is not unusual: M_neutral +1.813 vs +1.816 full; mention gap +2.366 vs +2.480.
+carried over unchanged: the four causal heads, the layer band, the null-head sets, all seeds.
+        NOTHING re-selected -- re-choosing heads here would be a second fitting run.
+runtime: 31.5 min per checkpoint + 5 min for the weight arm
+RESULT: 16/19 pre-registered predictions replicated
+  replicated, several STRONGER than the original:
+    P8/P9 head ablation  +0.663 [+0.545,+0.788] base / +0.815 [+0.679,+0.962] sft
+                         = 28.0% / 27.7% of the gap (originally 21.9% / 22.0%)
+    P10   null-head arm +0.029/+0.018, ~4% of the causal arm
+    P11   neutral accuracy 0.96 / 0.98
+    P12-14 QK 0.539/0.502 vs OV 0.093/0.114; QK share 85.3%/81.5%
+    P15   q/k WEIGHT swap 0.061/0.081 vs pattern 0.539/0.502 -> input-driven confirmed
+    P16/17 query +1.09/+0.97/+0.96 for the early heads; L15H11 key +0.81 vs query -0.02
+    P3    SFT-Base at L13 +0.253 [+0.178,+0.334], L14 +0.448 [+0.346,+0.555]
+  FAILED:
+    P1  threshold refinement. Predicted |C|<0.15 for layers 0-11; observed 0.173 at sft L11.
+        The profile is a RAMP not a cliff: 0-10 inert (<=0.09), L11 0.153/0.173, L12 0.201/0.234,
+        L13 0.364/0.617, L14 1.022/1.471. Claim corrected to "inert through 10, rising from 11".
+    P5  threshold refinement. attn/block at L15 = 0.295 vs predicted >0.35. At L13-14 it is
+        0.42-0.66 and mlp/block <= 0.139 everywhere, so attention-over-MLP stands.
+    P18 REAL DOWNGRADE. Demeaned transplant: base +0.035 [-0.063,+0.133] n.s. (mean accounts for
+        118%) but sft +0.134 [+0.014,+0.261] SIGNIFICANT (mean accounts for only 49%, not 128%).
+        At n=100 there was no power to detect the question-specific part.
+        This was the ONE claim that survived EXP-020. Now "predominantly" not "entirely"
+        question-independent -- fully so Base->SFT, ~half question-specific in reverse.
+interpretation:
+  The causal core replicated on data it was never fitted to, several effects larger than
+  originally measured. The upstream account is weaker than reported. Findings 1 and 3 in
+  docs/RESULT_mechanism.md refined; finding 8 downgraded.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate

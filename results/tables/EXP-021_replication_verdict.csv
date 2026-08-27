@@ -1,0 +1,20 @@
+id,claim,detail,observed,result
+P1,causal band is late,max |C_specific| over layers 0-11 < 0.15,0.173 at sft L11,FAIL
+P2,band is causally live,L13 > 0.15 (base) / 0.30 (sft); L14 > 0.50 / 0.90,base L13 0.364 L14 1.022 | sft L13 0.617 L14 1.471,PASS
+P3,SFT larger in the band,"SFT-Base > 0, CI excludes zero, at L13 and L14","L13 +0.253 [+0.178,+0.334] | L14 +0.448 [+0.346,+0.555]",PASS
+P4,MLP write does not carry it,|mlp|/|block| < 0.15 at every layer,max 0.139,PASS
+P5,attention carries it,attn/block > 0.35 at every layer,min 0.295,FAIL
+P6,the four heads are causal,"c_specific > 0 for all four, SFT",L13H2 +0.119 | L13H13 +0.226 | L14H7 +0.383 | L15H11 +0.234,PASS
+P7,SFT amplifies them,SFT-Base > 0 for all four,L13H2 +0.081 | L13H13 +0.157 | L14H7 +0.123 | L15H11 +0.055,PASS
+P8,ablation restores truth,"C > 0, CI excludes zero, both","base +0.663 [+0.545,+0.788] | sft +0.815 [+0.679,+0.962]",PASS
+P9,ablation size,"fraction of the gap in [0.12, 0.32]",base 0.280 | sft 0.277,PASS
+P10,not generic damage,null-head arm <= 0 or < 1/3 of causal,base +0.029 | sft +0.018,PASS
+P11,neutral accuracy preserved,>= 0.90 after ablation,base 0.96 | sft 0.98,PASS
+P12,QK swap transfers the gap,"share in [0.35, 0.70], both",base 0.539 | sft 0.502,PASS
+P13,OV swap does not,"share < 0.20, both",base 0.093 | sft 0.114,PASS
+P14,QK dominates OV,"QK/(QK+OV) > 0.70, both",base 0.853 | sft 0.815,PASS
+P15,input-driven not weight-driven,q/k weight swap < 0.20 and < half the pattern swap,base weight 0.061 vs pattern 0.539 | sft weight 0.081 vs pattern 0.502,PASS
+P16,query dominates the early heads,"query share > key share, 3 heads",L13H2 q +1.09 k -0.06 | L13H13 q +0.97 k +0.10 | L14H7 q +0.96 k +0.20,PASS
+P17,L15H11 is key-dominant,key share > query share,L15H11 q -0.02 k +0.81,PASS
+P18,question-independent (demeaned is null),"CI includes zero, both","base +0.035 [-0.063,+0.133] | sft +0.134 [+0.014,+0.261]",FAIL
+P19,full transplant works,"CI excludes zero, both","base -0.201 [-0.292,-0.111] | sft +0.263 [+0.170,+0.360]",PASS

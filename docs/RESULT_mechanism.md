@@ -1,6 +1,11 @@
 # The mechanism of SFT-induced contextual suggestibility — frozen
 
-**OLMo-2-0425-1B Base vs SFT** · EXP-014 … EXP-020 · closed 2026-08-27
+**OLMo-2-0425-1B Base vs SFT** · EXP-014 … EXP-021 · closed 2026-08-27
+
+> **Replication, 2026-08-27.** Tested end-to-end on **250 questions none of these findings were
+> measured on**, against 19 predictions committed beforehand. **16 of 19 replicated.** Findings 1
+> and 3 below are refined and finding 8 is downgraded; everything else held, several with larger
+> effects than originally measured. Details: **[`docs/RESULT_replication.md`](RESULT_replication.md)**.
 
 ---
 
@@ -8,8 +13,8 @@
 
 ```
 SFT
-  ↓  [ upstream change: question-independent, present at every component,
-       NOT decomposable as additive per-component offsets — UNEXPLAINED ]
+  ↓  [ upstream change: PREDOMINANTLY question-independent (fully in one direction, ~half in
+       the other), NOT decomposable as additive per-component offsets — UNEXPLAINED ]
   ↓
 late heads' QK targeting shifts        input-driven; their own q/k weights are 99.3–99.8% identical
   ↓
@@ -26,14 +31,14 @@ Each arrow below is a causal intervention with controls, not a correlation.
 
 | # | finding | evidence |
 |---|---|---|
-| 1 | **Layers 12–15 of 16.** Contextual answer information is causally inert for eleven layers, then turns on sharply. Same band in both checkpoints; SFT's response there is ~50% larger. | EXP-014, n=100, real minus shuffled donor, Bonferroni over 32 tests |
+| 1 | **Late layers.** Contextual answer information is causally inert through layer 10 (≤0.09), rises from layer 11, and dominates from 13. Same profile in both checkpoints; SFT's response there is ~50% larger. *(Replication refined this: the original "inert for eleven layers, then sharp" overstated the sharpness — it is a ramp.)* | EXP-014; replicated n=250 |
 | 2 | **Not a compact residual subspace.** A rank-3 direction at layer 13 restores +0.321 (Base) / +0.322 (SFT) — real and specific, beating random subspaces at ≈0 — but only ~12% of the effect, and **identical in both checkpoints**. | EXP-015, 180 held-out |
-| 3 | **Attention, not the MLP's own write.** The MLP write is 1.5–8.8% of the total at every layer. At layer 13 attention's Base→SFT delta (+0.246) matches the whole-block delta (+0.237). | EXP-016 |
-| 4 | **Four heads.** 12 of 48 head-level deltas survive Holm; two independent criteria pick the same four. Mean-ablating them restores +0.583 / +0.706 — **21.9% / 22.0%** of the gap — and flips mention accuracy 24%→41% and 19%→29% while neutral accuracy holds at 96–99%. Matched least-causal heads move the model the *wrong* way. | EXP-016 |
+| 3 | **Attention, not the MLP's own write.** The MLP write is ≤14% of the total at every layer; attention is 0.42–0.66 at layers 13–14. At layer 13 attention's Base→SFT delta (+0.246) matches the whole-block delta (+0.237). *(Replication: attention's share at layer 15 is 0.30, below the predicted 0.35 — the MLP-vs-attention conclusion holds, that threshold does not.)* | EXP-016; replicated n=250 |
+| 4 | **Four heads.** 12 of 48 head-level deltas survive Holm; two independent criteria pick the same four. Mean-ablating them restores +0.583 / +0.706 — **21.9% / 22.0%** of the gap — while neutral accuracy holds at 96–99%. Matched least-causal heads move the model the *wrong* way. *(Replication on 250 unseen questions: +0.663 / +0.815, **28.0% / 27.7%**, neutral accuracy 0.96 / 0.98, null-head arm ~4% of the causal arm — stronger than originally measured.)* | EXP-016; replicated n=250 |
 | 5 | **QK, not OV.** Swapping where the heads look transfers 53.6% / 50.6% of the gap; swapping what they write transfers 6.5% / 9.0%. Every pure-OV measure moves 2–6%. | EXP-017 |
 | 6 | **Input-driven, not weight-driven.** Swapping the q/k *parameters* transfers only 7.6% / 9.9%. ~85% of the QK shift comes from what arrives at these heads. | EXP-017 |
 | 7 | **Query-dominant for the early heads, key-dominant for L15 H11.** Query share 0.99–1.18 at L13 H2 / L13 H13 / L14 H7; key share 0.64 at L15 H11. Behaviourally the two sides are near-equal. | EXP-018 |
-| 8 | **The upstream difference is question-independent.** Replacing upstream writes with the other checkpoint's mediates +0.374 / +0.568; doing the same with the mean difference taken back out mediates +0.067 / −0.160, **neither significant**. | EXP-019 §5 (replacement arms — unaffected by the EXP-020 failure) |
+| 8 | **The upstream difference is PREDOMINANTLY question-independent — not entirely.** Fully so in the Base→SFT direction (demeaned +0.035 [−0.063, +0.133] n.s., the mean accounting for 118%). In the reverse direction roughly **half is question-specific** (demeaned +0.134 [+0.014, +0.261], significant; the mean accounts for 49%). **DOWNGRADED by the replication** — at n=100 there was not enough power to detect the question-specific part. | EXP-019 §5; corrected by EXP-021 n=250 |
 | 9 | **But it is not an additive per-component offset.** Sequential conditional estimation diverges instead of converging: shifts grow (33.6 → 64.4 → 91.1) and turn anti-parallel to the naive ones. | EXP-020 |
 
 ## 3. Downgraded
