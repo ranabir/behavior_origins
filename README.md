@@ -183,10 +183,10 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…29
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…34
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
-results/{tables,figures,samples}/
+results/{tables,figures,samples,activations}/
 results/discarded/        runs superseded by a defect, kept so they are not silently re-run
 logs/                     run_log.md, site_build_log.md
 docs/                     consolidation_plan.md, research_plan.md, experiments/, decisions/
@@ -434,12 +434,57 @@ across 25 of 26 components — a mean shift accumulates additively.
 → **[`docs/experiments/EXP-018_upstream_query.md`](docs/experiments/EXP-018_upstream_query.md)**
 · figures `results/figures/EXP-018_fig{1,2,3}_*.png`
 
+## Mechanism — EXP-019 (do the mean shifts mediate the behaviour?)
+
+EXP-018 found the upstream change is a **constant offset**. This tests whether accumulated
+question-independent mean shifts actually mediate the Base→SFT behavioural gap.
+
+Means estimated on **150 train questions disjoint from the frozen evaluation set** (zero overlap,
+enforced); injected in **network order fixed in advance** (a test fails the suite if the ordering
+acquires any dependence on results); run in **both directions**.
+
+**1. The question-specific content carries none of it.** Both arms below *replace* the writes, so
+they differ only by whether the mean shift is included:
+
+| | Base ← SFT | SFT ← Base |
+|---|---:|---:|
+| replace writes with the other checkpoint's | +0.374 [+0.020, +0.734] | +0.568 [+0.205, +0.941] |
+| the same, mean difference taken back out | **+0.067 n.s.** | **−0.160 n.s.** |
+| the mean accounts for | **82%** | **128%** |
+
+**2. The injected means re-aim the queries, in both directions** — 0.69 and 0.71 of the query gap,
+while matched-random vectors of identical norm move them by **−0.003**.
+
+**3. But they mediate about half the behaviour, not all of it.** The naive cumulative injection
+overshoots (attention reaches 209% of target) for a concrete reason: each δ was estimated in the
+*unperturbed* model but all 26 are applied together, so the injection double-counts — summed ‖δ‖ is
+33.6 against a residual norm of ~26. A scale diagnostic (full curve reported, not a chosen point):
+
+| α | attention L13H13 | attention L15H11 | mediated | 95% CI |
+|---|---:|---:|---:|---|
+| 0.25 | 0.48 | 0.62 | −0.07 | [−0.34, +0.21] |
+| **0.50** | **0.99** | **0.97** | **0.56** | **[+0.21, +0.93]** |
+| 1.00 | 2.09 | 0.68 | 0.96 | [+0.52, +1.42] |
+| random, 0.50 | −0.47 | −0.98 | −0.82 | [−1.43, −0.25] |
+
+At the scale where attention lands on its target, **56% [21%, 93%]** of the gap is mediated.
+
+> **Verdict: partial mediation.** The upstream difference is genuinely question-independent, and
+> injecting it re-aims the late heads' queries — but it accounts for roughly half the behaviour,
+> and the reverse direction's three links do not rise together.
+
+The key-side branch (L15 H11) is kept separate and is **not** claimed as explained.
+
+→ **[`docs/experiments/EXP-019_mean_shift_mediation.md`](docs/experiments/EXP-019_mean_shift_mediation.md)**
+· figures `results/figures/EXP-019_fig{1..4}_*.png`
+
 ## Next experiment
 
-Two threads. (a) **How far does the mean-shift account go?** Each component was patched alone; the
-summed contribution of all 26 is unmeasured, as is whether the same one-vector substitution works at
-other sites. (b) **The key side** carries 24–32% of the behavioural gap and dominates L15 H11, and
-has not been traced upstream at all.
+Three open threads, in order of how much they would sharpen the account. (a) **Re-estimate the
+deltas compositionally** — conditioning each on the earlier ones being applied would remove the
+double-count and yield a calibrated mediated fraction instead of an α curve. (b) **The reverse
+direction**, whose links do not move together and is currently the weakest link in the chain.
+(c) **The key side** at L15 H11, never traced upstream.
 
 ## Limitations
 

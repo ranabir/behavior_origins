@@ -492,6 +492,68 @@ interpretation:
   NOT measured: the summed contribution of all components; the key side upstream.
 ```
 
+---
+
+## EXP-019 - do accumulated mean shifts mediate the Base->SFT change? (2026-08-27)
+
+```
+commands:
+  python scripts/30_estimate_mean_shifts.py
+  python scripts/31_cumulative_mean_shift.py --n 100
+  python scripts/32_scaled_mean_shift.py --n 100
+  python scripts/33_mean_vs_specific.py --n 100
+  python scripts/34_plot_mean_shift.py
+models: allenai/OLMo-2-0425-1B @ f83cd641 and -SFT @ 0d85a3d0, float32 on MPS
+splits: deltas estimated on 150 shared_known questions DISJOINT from the frozen EXP-014
+        evaluation set (overlap 0, enforced -- the script aborts otherwise)
+order:  network order, fixed in advance; tests/test_mean_shift.py fails the suite if
+        network_order acquires any dependence on results
+seeds:  train sample 5, random-matched deltas 77, bootstrap 42 (4000 draws)
+the deltas: relative shift 2.7%-37.8% of each component's own mean write (L7 mlp 37.8%,
+        matching EXP-018); base/sft mean-direction cosines 0.9370-0.9998
+key metrics (held-out n=100):
+  CUMULATIVE (network order, alpha=1)
+    base+d k=26: query 0.690  attention 2.090 (OVERSHOOT)  mediated 0.964
+    sft-d  k=26: query 0.707  attention -0.489             mediated 0.191
+    -> the QUERY link works in BOTH directions; attention overshoots
+  WHY IT OVERSHOOTS: each delta_j was estimated in the UNPERTURBED model and all 26 applied
+    together, so adding delta_1 shifts layer 1's write before delta_2 lands on top. The
+    injection double-counts, compounding: sum ||delta|| = 33.6 (rss 11.2) vs residual norm ~26.
+  SCALE DIAGNOSTIC (full curve reported, not a chosen point)
+    base alpha=0.25: attn 0.481  mediated -0.069 [-0.341,+0.209]
+    base alpha=0.50: attn L13H13 0.993, L15H11 0.969  mediated 0.557 [0.212,0.930]
+    base alpha=1.00: attn 2.090                       mediated 0.964 [0.516,1.424]
+    random matched, alpha=0.50: query -0.003, attn -0.472, mediated -0.816 [-1.433,-0.246],
+      and it damages BOTH logprobs far more (-0.901/-1.217 vs -0.375/-0.159 for the real shifts)
+    sft reverse: mediated 1.052 at alpha=0.25 but attention there has barely moved (-0.098);
+      at alpha=1.0 query has moved most (0.707) but mediation is 0.191 n.s. -> links do not
+      rise together on this side
+  MEAN vs QUESTION-SPECIFIC (both arms are REPLACEMENTS, so directly comparable)
+    base: full transplant +0.374 [+0.020,+0.734] ; demeaned +0.067 [-0.414,+0.581] n.s. -> 82%
+    sft : full transplant +0.568 [+0.205,+0.941] ; demeaned -0.160 [-0.662,+0.343] n.s. -> 128%
+    -> removing the mean difference removes essentially ALL of the transplant's effect
+defects found:
+  1. THE COMPOSITIONAL DOUBLE-COUNT (above) is the central methodological failure of the test.
+     A correct version would re-estimate each delta conditional on the earlier ones. Not done;
+     no number here is a calibrated mediation fraction, and the alpha curve is the honest object.
+  2. Stage-2 printed fraction_mediated beside ci_low/ci_high that were the CI of the raw margin
+     delta, not of the fraction. Stage 3 bootstraps the fraction itself.
+  3. Accuracy RISES under the random control (0.24->0.34 base) because random damage suppresses
+     the false answer too -- accuracy is not a clean side-effect metric here; separate logprobs are.
+nulls kept:
+  the reverse direction is a partial null; demeaned_transplant is null in BOTH directions (that
+  being the finding); alpha=0.25 base mediation straddles zero.
+interpretation:
+  PARTIAL MEDIATION. The upstream checkpoint difference at these 26 sites is genuinely
+  question-independent -- removing the mean difference from a full transplant removes 82-128% of
+  its effect and the remainder is n.s. Injecting the means re-aims the late heads' queries in both
+  directions (0.69/0.71) where matched-random vectors do nothing (-0.003). But at the scale where
+  the attention link matches its target, only 56% [21%,93%] of the behavioural gap is mediated,
+  and the reverse direction's three links do not rise together.
+  KEY SIDE (L15H11) deliberately NOT merged: its attention reaches target (0.969 at alpha=0.5) and
+  its key representation moves 0.33 of the gap, but no key-side mechanism is claimed.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
