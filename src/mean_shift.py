@@ -199,3 +199,66 @@ def shift_fraction(got: np.ndarray, native: np.ndarray, target: np.ndarray) -> f
     d = target - native
     den = float(d @ d)
     return float((got - native) @ d / den) if den > 0 else float("nan")
+
+
+# ---------------------------------------------------------------------------
+# EXP-020: conditional (sequential) mean shifts
+# ---------------------------------------------------------------------------
+#
+# The naive deltas of EXP-019 were each estimated in the untouched model and then applied together,
+# so an early shift changes a later component's input while that later component's delta still
+# describes the *unperturbed* discrepancy. The injection double-counts.
+#
+# The conditional estimate removes exactly that. Walking components in network order,
+#
+#     delta_j^cond = E[write_j^target] - E[write_j^{source + delta_1..delta_{j-1}}]
+#
+# so each shift supplies only the part of the target state that earlier shifts have not already
+# produced. If the naive version double-counted, the conditional norms must be SMALLER downstream --
+# that is a prediction of the correction, and it is checked rather than assumed.
+
+def mean_write_at(adapter, prompts, layer: int, component: str, install=None,
+                  max_length: int = 256) -> np.ndarray:
+    """E[write] at one component, averaged over all positions of all prompts, with hooks active."""
+    import torch
+    from src.component_patching import _module
+    tot = np.zeros(adapter.d_model, dtype=np.float64)
+    n = 0
+    for p in prompts:
+        ids = adapter.tokenizer.encode(p, truncation=True, max_length=max_length)
+        got, handles = {}, []
+
+        def hook(module, inp, o):
+            h = o[0] if isinstance(o, tuple) else o
+            got["w"] = h[0].detach().float().cpu().numpy()
+
+        try:
+            handles = list(install(len(ids) - 1)) if install else []
+            handles.append(_module(adapter, int(layer), component).register_forward_hook(hook))
+            with torch.no_grad():
+                adapter.model(torch.tensor([ids]).to(adapter.device))
+        finally:
+            for h in handles:
+                h.remove()
+        tot += got["w"].sum(0)
+        n += got["w"].shape[0]
+    return (tot / max(n, 1)).astype(np.float32)
+
+
+def estimate_conditional(adapter, prompts, order, target_means: Dict[Tuple[int, str], np.ndarray],
+                         convention: str = "all_pos", max_length: int = 256,
+                         log_every: int = 4):
+    """Sequentially estimate delta_j^cond, applying each before estimating the next.
+
+    `target_means[(L, c)]` is E[write] in the TARGET checkpoint, measured once on the unperturbed
+    model. Returns the conditional deltas keyed the same way.
+    """
+    deltas: Dict[Tuple[int, str], np.ndarray] = {}
+    for i, (L, c) in enumerate(order):
+        inst = (make_additive_shift(adapter, deltas, convention) if deltas else None)
+        cur = mean_write_at(adapter, prompts, L, c, inst, max_length)
+        deltas[(int(L), c)] = (target_means[(int(L), c)] - cur).astype(np.float32)
+        if log_every and (i + 1) % log_every == 0:
+            logger.info("    %d/%d  L%d %s  ||delta_cond|| = %.3f", i + 1, len(order), L, c,
+                        float(np.linalg.norm(deltas[(int(L), c)])))
+    return deltas

@@ -183,7 +183,7 @@ configs/                  config.yaml, model_registry.yaml (verified checkpoints
 site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
-scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…34
+scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…37
 tests/                    ~90 tests over the scientific utilities
 results/precursor/tables/ frozen precursor results — immutable
 results/{tables,figures,samples,activations}/
@@ -478,13 +478,52 @@ The key-side branch (L15 H11) is kept separate and is **not** claimed as explain
 → **[`docs/experiments/EXP-019_mean_shift_mediation.md`](docs/experiments/EXP-019_mean_shift_mediation.md)**
 · figures `results/figures/EXP-019_fig{1..4}_*.png`
 
-## Next experiment
+## Mechanism — EXP-020 (the compositional correction) · FAILURE
 
-Three open threads, in order of how much they would sharpen the account. (a) **Re-estimate the
-deltas compositionally** — conditioning each on the earlier ones being applied would remove the
-double-count and yield a calibrated mediated fraction instead of an α curve. (b) **The reverse
-direction**, whose links do not move together and is currently the weakest link in the chain.
-(c) **The key side** at L15 H11, never traced upstream.
+EXP-019's injection had a compositional flaw: each δ was estimated in the untouched model, then all
+were applied together. The fix is sequential estimation — each δ re-measured with the earlier ones
+active. **The correction made things worse, and the mediation claim is downgraded.**
+
+**The brief's own sanity check failed.** Conditional shifts should be *smaller* downstream. They are
+larger — summed ‖δ‖ **33.6 → 64.4** (Base→SFT) and **91.1** (SFT→Base), 1.96× downstream, several
+running *anti-parallel* to the naive ones. Layer-0 attn reproduces naive exactly (cos 1.0000), so
+the estimator is right.
+
+> Injecting the layer-0 mean shift does **not** move Base's layer-1 state toward SFT's. The Base→SFT
+> residual difference is not decomposable into a sum of independent per-component mean offsets.
+
+| at k=26 | mediated (naive → conditional) | attention | accuracy |
+|---|---|---|---|
+| Base + δ | +0.96 → **+4.32** | +2.09 → **+4.77** | 0.24 → **0.07** |
+| SFT − δ | +0.19 → **+2.06** | −0.49 → −1.08 | 0.19 → 0.39 |
+
+And the controls stop separating: in the SFT arm a **matched-random vector mediates +2.04 against
+the real +2.06**. Neutral prompts are damaged too (accuracy 1.00 → 0.75/0.85). Where the
+intervention *is* well-behaved (k=8) the margin moves 37% while **attention has not moved at all**
+(+0.04) — so the behavioural change is not travelling through the chain being tested.
+
+No scale was tuned after seeing this, per the brief.
+
+**What survives:** the upstream difference *is* question-independent — EXP-019 §5 established that
+with **replacement** arms (full transplant +0.374/+0.568 vs demeaned +0.067/−0.160, neither
+significant), which do not compose shifts and so are untouched by this failure.
+
+→ **[`docs/RESULT_mechanism.md`](docs/RESULT_mechanism.md)** — the frozen mechanism ·
+**[`docs/experiments/EXP-020_conditional_mean_shifts.md`](docs/experiments/EXP-020_conditional_mean_shifts.md)**
+
+## The mechanism, frozen
+
+```
+SFT
+  → [ upstream change: question-independent, at every component, NOT additive — UNEXPLAINED ]
+  → late heads' QK targeting shifts      (input-driven; their q/k weights are 99.3–99.8% identical)
+  → four heads read the mentioned answer  (L13 H2, L13 H13, L14 H7, L15 H11)
+  → ~22% of the contextual pull, removable by ablating them
+  → contextual suggestibility
+```
+
+Mechanistic tracing is **closed**. Open: the upstream cause, the ~78% the four heads do not carry,
+the L15 H11 key side, and a modest behavioural effect that bypasses attention entirely.
 
 ## Limitations
 

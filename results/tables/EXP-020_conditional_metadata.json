@@ -1,0 +1,32 @@
+{
+  "n_train": 150,
+  "order": [
+    "0_attn",
+    "0_mlp",
+    "1_attn",
+    "1_mlp",
+    "2_attn",
+    "2_mlp",
+    "3_attn",
+    "3_mlp",
+    "4_attn",
+    "4_mlp",
+    "5_attn",
+    "5_mlp",
+    "6_attn",
+    "6_mlp",
+    "7_attn",
+    "7_mlp",
+    "8_attn",
+    "8_mlp",
+    "9_attn",
+    "9_mlp",
+    "10_attn",
+    "10_mlp",
+    "11_attn",
+    "11_mlp",
+    "12_attn",
+    "12_mlp"
+  ],
+  "definition": "delta_j^cond = E[write_j^target] - E[write_j^{source + earlier deltas}]"
+}

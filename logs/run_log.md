@@ -554,6 +554,56 @@ interpretation:
   its key representation moves 0.33 of the gap, but no key-side mechanism is claimed.
 ```
 
+---
+
+## EXP-020 - conditional mean shifts: the compositional correction FAILS (2026-08-27)
+
+```
+commands:
+  python scripts/35_estimate_conditional_shifts.py
+  python scripts/36_evaluate_conditional.py --n 100
+  python scripts/37_plot_conditional.py
+models: allenai/OLMo-2-0425-1B @ f83cd641 and -SFT @ 0d85a3d0, float32 on MPS
+data:   deltas on the same 150 train questions (disjoint from the frozen EXP-014 eval set);
+        evaluation on the frozen 100; network order fixed in advance; SCALE FIXED AT 1.0 by
+        construction and no alpha fitted before or after seeing the result
+seeds:  train sample 5, random-matched 88, bootstrap 42 (4000 draws)
+estimator check: at layer-0 attn there is nothing to condition on and the conditional estimate
+        reproduces the naive one EXACTLY (cos 1.0000, identical norm)
+THE BRIEF'S OWN SANITY CHECK FAILED:
+  summed ||delta||  naive 33.6  ->  conditional base->sft 64.4  ->  sft->base 91.1
+  downstream (L7-12) conditional is 1.96x the naive; cos(naive, conditional) goes NEGATIVE at
+  several attention sites: L4 attn -0.50, L6 attn -0.66, L10 attn -0.67
+  -> injecting the L0 mean shift does NOT move Base's L1 state toward SFT's. The Base->SFT
+     residual difference is NOT a sum of independent per-component mean offsets.
+key metrics (held-out n=100, k=26):
+  base+d: mediated +4.316 [+3.633,+5.005]  attention +4.765 (477% of target)  accuracy 0.24->0.07
+  sft-d : mediated +2.062 [+1.001,+3.198]  attention -1.079                   accuracy 0.19->0.39
+  (naive was +0.96 / +0.19 -- the CORRECTION made the overshoot worse, not better)
+controls at full k -- THEY STOP SEPARATING:
+  base: random matched +0.242 n.s. but query +0.529 and attention +1.324
+        sign flipped -3.144 ; null site -0.057 n.s. (machinery is fine; magnitude destroys the test)
+  sft : random matched +2.038 [+1.026,+3.074] vs REAL +2.062 -- indistinguishable
+        sign flipped +3.479 ; null site -0.247
+  neutral prompts (no mentioned answer at all): margin -0.428/-0.384, accuracy 1.00 -> 0.75/0.85
+THE CHAIN FAILS EVEN WHERE THE INTERVENTION IS WELL BEHAVED:
+  base k=8: mediated +0.367 [+0.142,+0.592] with accuracy intact (0.22) but ATTENTION +0.039
+  -> the behavioural change is NOT travelling through attention retargeting
+verdict: FAILURE per the pre-stated menu. The mean-shift MEDIATION claim is downgraded.
+downgraded (do not cite as mechanism):
+  "accumulated question-independent mean shifts causally mediate the behaviour (0.56 [0.21,0.93])"
+  -- EXP-019's partial-mediation number rested on an additive injection that is not a valid
+  intervention.
+SURVIVES (established by REPLACEMENT, not injection, so untouched by this failure):
+  EXP-019 sec 5: the upstream difference IS question-independent. Full transplant +0.374/+0.568;
+  demeaned transplant +0.067/-0.160, neither significant.
+  All of EXP-014..EXP-018 stands.
+STOP CONDITION MET. Mechanism frozen -> docs/RESULT_mechanism.md
+unexplained and documented as future work: the upstream cause; ~78% of the contextual effect not
+carried by the four heads; the L15H11 key side; and the modest behavioural effect at low k that
+bypasses attention.
+```
+
 ### Not yet run
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate

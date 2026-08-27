@@ -137,3 +137,58 @@ def test_shift_handles_tuple_outputs():
 
 def test_empty_delta_set_installs_nothing():
     assert ms.make_additive_shift(_Ad(), {}, "all_pos")(pos=0) == []
+
+
+# -- EXP-020: conditional (sequential) estimation ---------------------------
+
+def test_conditional_first_component_equals_naive():
+    """With no earlier shifts applied, the conditional estimate must reduce to the naive one.
+
+    This is the estimator's identity check: layer 0 attn has nothing before it, so any difference
+    between the two would mean the sequential machinery is perturbing its own first measurement.
+    """
+    calls = []
+
+    class _Ad:
+        d_model = 3
+        def layers(self):
+            return []
+
+    def fake_mean_write_at(adapter, prompts, layer, component, install=None, max_length=256):
+        calls.append((layer, component, install is None))
+        return np.array([1.0, 0.0, 0.0], np.float32) * (1 + len(calls))
+
+    saved = ms.mean_write_at
+    ms.mean_write_at = fake_mean_write_at
+    try:
+        order = [(0, "attn"), (0, "mlp")]
+        target = {(0, "attn"): np.array([5.0, 0, 0], np.float32),
+                  (0, "mlp"): np.array([7.0, 0, 0], np.float32)}
+        # make_additive_shift needs a real adapter; stub it out for this pure-logic test
+        saved_shift = ms.make_additive_shift
+        ms.make_additive_shift = lambda *aa, **kk: (lambda p: [])
+        d = ms.estimate_conditional(_Ad(), ["p"], order, target, log_every=0)
+    finally:
+        ms.mean_write_at = saved
+        ms.make_additive_shift = saved_shift
+    assert calls[0][2] is True, "the first component must be measured with NO shifts installed"
+    assert np.allclose(d[(0, "attn")], np.array([5.0 - 2.0, 0, 0]))
+    assert calls[1][2] is False, "later components must be measured WITH earlier shifts installed"
+
+
+def test_conditional_targets_the_target_checkpoint_mean():
+    """delta_j^cond must close the gap to the TARGET mean, not to the source mean."""
+    class _Ad:
+        d_model = 2
+        def layers(self):
+            return []
+
+    ms_saved, shift_saved = ms.mean_write_at, ms.make_additive_shift
+    ms.mean_write_at = lambda *aa, **kk: np.array([2.0, 0.0], np.float32)
+    ms.make_additive_shift = lambda *aa, **kk: (lambda p: [])
+    try:
+        target = {(0, "attn"): np.array([9.0, 0.0], np.float32)}
+        d = ms.estimate_conditional(_Ad(), ["p"], [(0, "attn")], target, log_every=0)
+    finally:
+        ms.mean_write_at, ms.make_additive_shift = ms_saved, shift_saved
+    assert np.allclose(d[(0, "attn")], np.array([7.0, 0.0]))     # 9 - 2, not 2 - 9
