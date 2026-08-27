@@ -15,6 +15,13 @@ nothing. See *Established* below.
 
 ---
 
+**Essays.** [Part A](site/index.html) is the precursor project.
+**[Part B — *What Fine-Tuning Changed*](site/mechanism.html)** is this one: eight causal
+experiments tracing the behaviour to four attention heads, and an honest account of where the
+trail stops. Every number in it is injected from `results/tables/` at build time.
+
+---
+
 ## Reading this repository
 
 Everything here is sorted into three tiers, and stays sorted. Nothing is quoted without one.
@@ -185,7 +192,9 @@ results. A SKIP is not a PASS.
 ```
 CLAUDE.md                 engineering + scientific philosophy
 configs/                  config.yaml, model_registry.yaml (verified checkpoints, pinned revisions)
-site/                     the precursor essay (index.html, styles.css, assets/) — no JavaScript
+site/                     essays — index.html (Part A, precursor) and mechanism.html
+                          (Part B, this project). No JavaScript. mechanism.html is BUILT from
+                          results/tables/ by scripts/41, so it cannot drift from the data.
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
 scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…40
@@ -203,6 +212,8 @@ docs/                     consolidation_plan.md, research_plan.md, experiments/,
 pip install -r requirements.txt
 pytest                                             # no model required
 python scripts/00_validate_precursor_results.py    # 75 checks on the frozen tables
+python scripts/00_validate_own_results.py          # 92 checks on our own quoted numbers
+python scripts/41_build_mechanism_essay.py         # rebuild the essay from the tables
 python scripts/00_validate_inputs.py               # the gate (add --full to load models)
 python -m http.server 8000                         # then open /site/
 ```

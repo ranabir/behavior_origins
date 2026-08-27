@@ -395,3 +395,28 @@ footer.colophon {
   .page { grid-template-columns: 1fr; }
   a { color: inherit; }
 }
+
+/* ---- additions for the mechanism essay ------------------------------------------------ */
+.pill{display:inline-block;font:600 11px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.04em;
+  text-transform:uppercase;padding:.12em .5em;border-radius:3px;vertical-align:.08em}
+.pill-pass{background:#e6f4ea;color:#1e6b34;border:1px solid #bfe0ca}
+.pill-fail{background:#fdeaea;color:#a02020;border:1px solid #f0c4c4}
+.pill-null{background:#eef0f3;color:#4a5057;border:1px solid #d6dade}
+.chainbox{border:1px solid var(--rule);border-left:3px solid var(--link);background:var(--panel);
+  padding:1.1em 1.3em;margin:1.6em 0;
+  font:14px/1.85 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;
+  overflow-x:auto;border-radius:2px;color:var(--ink)}
+.chainbox .unk{color:#a02020;font-weight:600}
+@media (prefers-color-scheme:dark){
+  .pill-pass{background:#1c3324;color:#8fd3a4;border-color:#2c5138}
+  .pill-fail{background:#3a1f1f;color:#e79b9b;border-color:#5a2e2e}
+  .pill-null{background:#26282a;color:#a8adb3;border-color:#383c40}
+  .chainbox .unk{color:#e79b9b}
+}
+.scorecard td:first-child{font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:nowrap}
+.did{border-top:1px solid var(--rule);margin-top:2.4em;padding-top:1.2em}
+.did h3{font-size:15px;margin:1.4em 0 .4em}
+figure.wide{margin:2em -2rem}
+@media (max-width:900px){figure.wide{margin:2em 0}}

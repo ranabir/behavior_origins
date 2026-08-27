@@ -187,6 +187,17 @@ def main() -> int:
     check("EXP-021 P15 weight arm base", q(wa, 'stage=="base"', "frac_of_gap"), 0.061, 0.002)
     check("EXP-021 P15 weight arm sft", q(wa, 'stage=="sft"', "frac_of_gap"), 0.081, 0.002)
 
+    # ---- the essay must not have drifted from the tables --------------------------------
+    import subprocess, tempfile, shutil
+    live = ROOT / "site/mechanism.html"
+    if live.exists():
+        with tempfile.TemporaryDirectory() as td:
+            shutil.copy(live, Path(td) / "before.html")
+            subprocess.run([sys.executable, str(ROOT / "scripts/41_build_mechanism_essay.py")],
+                           capture_output=True, cwd=ROOT)
+            same = live.read_bytes() == (Path(td) / "before.html").read_bytes()
+        check("site/mechanism.html is in sync with the tables", same, True)
+
     # ---- report ----------------------------------------------------------------------------
     width = max(len(n) for n, *_ in CHECKS) + 2
     for name, actual, expected, ok in CHECKS:
