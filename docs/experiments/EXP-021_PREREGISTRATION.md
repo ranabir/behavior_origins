@@ -12,10 +12,25 @@ out of sample. Seven experiments' worth of claims rest on a single draw, and thi
 
 ## The replication set
 
-100 questions drawn from `shared_known` (seed 2026), **disjoint from every question used in any
-mechanistic experiment** — verified zero overlap against the EXP-014 evaluation set and the EXP-019
-estimation split. Only 107 such questions exist, so this consumes essentially all remaining
-untouched data. There will be no second attempt on fresh questions.
+**250 questions** drawn from `shared_known` (seed 2026), disjoint from the two sets that could
+contaminate these predictions:
+
+| set | n | why it must be excluded |
+|---|---:|---|
+| EXP-014 frozen evaluation set | 100 | every one of the 19 predictions was measured on it |
+| EXP-019 delta-estimation split | 150 | P18/P19 use mean shifts estimated there |
+
+Available pool: **492**. Behavioural gaps on the drawn 250 track the full benchmark — M_neutral
++1.813 vs +1.816 (Base) and +1.969 vs +1.971 (SFT); mention gap +2.366 vs +2.480 and +2.949 vs
++3.072 — so the sample is not unusual.
+
+**Amendment, before any result was seen.** The first version of this file excluded every question
+used in *any* mechanistic experiment, which left 107 and forced n = 100. That was over-strict:
+EXP-015's 600-question sample was used to fit **subspaces**, and no subspace appears in any of the
+19 predictions, so those questions carry no contamination for this test. Correcting the exclusion
+rule raises the pool from 107 to 492 and the replication set from 100 to 250 — a 2.5x larger and
+therefore stricter test. 195 of the 250 overlap EXP-015's subspace sample; that is recorded and
+harmless. No results had been computed when this change was made.
 
 ## Rules
 
@@ -64,4 +79,4 @@ untouched data. There will be no second attempt on fresh questions.
 
 ## Registered
 
-Run: `python scripts/38_replicate_chain.py --n 100`. Nothing else on this question set.
+Run: `python scripts/38_replicate_chain.py --n 250`. Nothing else on this question set.
