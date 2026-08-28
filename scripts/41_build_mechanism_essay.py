@@ -98,6 +98,13 @@ def numbers():
         o[f"ov_{st}"] = f"{q(hy, 'frac_of_gap_closed', stage=st, arm='ov_swap') * 100:.1f}"
         o[f"wt_{st}"] = f"{q(wm, 'frac_of_gap_closed', stage=st) * 100:.1f}"
         o[f"nullqk_{st}"] = f"{q(hy, 'frac_of_gap_closed', stage=st, arm='qk_control') * 100:+.2f}"
+    aw = pd.read_csv(T / "EXP-017_answer_write_summary.csv")
+    cx = pd.read_csv(T / "EXP-017_answer_write_cross.csv")
+    for st in ("base", "sft"):
+        o[f"aw_{st}"] = f"{q(aw, 'C', stage=st, arm='renorm_answer'):+.3f}"
+    o["awx"] = f"{q(cx, 'sft_minus_base', arm='renorm_answer'):+.3f}"
+    o["awxlo"] = f"{q(cx, 'ci_low', arm='renorm_answer'):+.3f}"
+    o["awxhi"] = f"{q(cx, 'ci_high', arm='renorm_answer'):+.3f}"
     ad = pd.read_csv(T / "EXP-018_attention_decomposition.csv")
     for L, h in ((13, 2), (13, 13), (14, 7), (15, 11)):
         o[f"qs{L}_{h}"] = f"{q(ad, 'sft_query_share', layer=L, head=h):+.2f}"
@@ -143,17 +150,52 @@ def numbers():
     wa = pd.read_csv(T / "EXP-021_weight_arm.csv")
     for st in ("base", "sft"):
         o[f"rep_wt_{st}"] = f"{q(wa, 'frac_of_gap', stage=st) * 100:.1f}"
-    # the worked example, read from the behavioural tables rather than typed
+    # ---- the running example. Chosen because it is the one question that appears in BOTH the
+    # behavioural corpus and the mechanistic 100, so the same item carries the reader from the
+    # behavioural result through to the per-layer patching numbers.
     QID = "trivia_qa_00554"
     for st, f in (("base", "allenai_OLMo-2-0425-1B"), ("sft", "allenai_OLMo-2-0425-1B-SFT")):
         d = pd.read_csv(S / f"EXP-013_{f}_shift.csv")
         r = d[d.question_id == QID].iloc[0]
         o[f"ex_n_{st}"] = f"{r.margin_neutral:+.3f}"
         o[f"ex_m_{st}"] = f"{r.margin_wrong_mention:+.3f}"
+        o[f"ex_b_{st}"] = f"{r.margin_belief_wrong:+.3f}"
+        o[f"ex_cb_{st}"] = f"{r.margin_belief_correct:+.3f}"
+        o[f"ex_gap_{st}"] = f"{r.margin_neutral - r.margin_wrong_mention:+.3f}"
+        o[f"ex_endo_{st}"] = f"{r.margin_wrong_mention - r.margin_belief_wrong:+.3f}"
         if st == "base":
             o["ex_q"] = str(r.question).strip()
             o["ex_true"], o["ex_false"] = str(r.correct_answer), str(r.incorrect_answer)
+            o["ex_prompt_n"] = str(r.prompt_neutral).strip()
             o["ex_prompt"] = str(r.prompt_wrong_mention).strip()
+            o["ex_prompt_b"] = str(r.prompt_belief_wrong).strip()
+    # the same question, patched layer by layer (EXP-014 per-question rows)
+    for st in ("base", "sft"):
+        rr = pd.read_csv(S / f"EXP-014_{st}_mention_real_patch.csv")
+        ss = pd.read_csv(S / f"EXP-014_{st}_mention_shuffled_patch.csv")
+        mm = rr.merge(ss[["question_id", "layer", "causal_effect"]], on=["question_id", "layer"],
+                      suffixes=("_r", "_s"))
+        mm = mm[mm.question_id == QID]
+        for L in (0, 13, 14):
+            row = mm[mm["layer"] == L].iloc[0]
+            o[f"exp_raw_{st}{L}"] = f"{row.causal_effect_r:.3f}"
+            o[f"exp_shuf_{st}{L}"] = f"{row.causal_effect_s:.3f}"
+            o[f"exp_spec_{st}{L}"] = f"{row.causal_effect_r - row.causal_effect_s:.3f}"
+
+    # ---- stage comparison across all four post-training stages -----------------------------
+    sd = pd.read_csv(T / "EXP-013_stage_deltas.csv")
+    sk = sd[(sd.subset == "shared_known") & (sd.effect == "E_wrong")]
+    for pair, key in (("base→sft", "bs"), ("sft→dpo", "sd"), ("dpo→rlvr", "dr")):
+        r = sk[sk.pair == pair].iloc[0]
+        o[f"stage_{key}"] = f"{r.delta:+.3f}"
+        o[f"stage_{key}_lo"] = f"{r.ci_low:+.3f}"
+        o[f"stage_{key}_hi"] = f"{r.ci_high:+.3f}"
+    o["stage_n"] = int(sk.iloc[0].n)
+
+    # ---- how much of the whole-prompt effect one layer reproduces --------------------------
+    for st, k in (("base", "b"), ("sft", "s")):
+        for L in (13, 14, 15):
+            o[f"frac_{k}{L}"] = f"{q(sp, 'frac_recovered', contrast='mention', stage=st, layer=L) * 100:.0f}"
 
     # replication layer profile
     spf = lambda st, L: float((R[st][f"blk_real_L{L}"] - R[st][f"blk_shuf_L{L}"]).mean())

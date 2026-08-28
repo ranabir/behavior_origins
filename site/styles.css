@@ -396,27 +396,87 @@ footer.colophon {
   a { color: inherit; }
 }
 
-/* ---- additions for the mechanism essay ------------------------------------------------ */
-.pill{display:inline-block;font:600 11px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
-  letter-spacing:.04em;
-  text-transform:uppercase;padding:.12em .5em;border-radius:3px;vertical-align:.08em}
-.pill-pass{background:#e6f4ea;color:#1e6b34;border:1px solid #bfe0ca}
-.pill-fail{background:#fdeaea;color:#a02020;border:1px solid #f0c4c4}
-.pill-null{background:#eef0f3;color:#4a5057;border:1px solid #d6dade}
-.chainbox{border:1px solid var(--rule);border-left:3px solid var(--link);background:var(--panel);
-  padding:1.1em 1.3em;margin:1.6em 0;
-  font:14px/1.85 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;
-  overflow-x:auto;border-radius:2px;color:var(--ink)}
-.chainbox .unk{color:#a02020;font-weight:600}
-@media (prefers-color-scheme:dark){
-  .pill-pass{background:#1c3324;color:#8fd3a4;border-color:#2c5138}
-  .pill-fail{background:#3a1f1f;color:#e79b9b;border-color:#5a2e2e}
-  .pill-null{background:#26282a;color:#a8adb3;border-color:#383c40}
-  .chainbox .unk{color:#e79b9b}
+/* ---- mechanism essay ------------------------------------------------------------------ */
+
+/* Theme is driven by data-theme on <html> when the reader has chosen one, and by the media
+   query otherwise. Part A's stylesheet already defines the dark palette inside
+   @media(prefers-color-scheme:dark); this repeats it for the explicit choice so the toggle
+   wins in both directions. */
+html[data-theme="dark"]{
+  --ink:#e0dcd4; --ink-soft:#b0aba2; --ink-faint:#8a857e; --bg:#191a19;
+  --rule:#343634; --rule-soft:#2a2c2a; --link:#7fb886; --link-hover:#9dcfa3; --panel:#222423;
 }
-.scorecard td:first-child{font:600 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+html[data-theme="light"]{
+  --ink:#201f1e; --ink-soft:#4a4845; --ink-faint:#787878; --bg:#fefefc;
+  --rule:#e4e2dc; --rule-soft:#efede7; --link:#5f9b65; --link-hover:#3f7a46; --panel:#f6f5f0;
+}
+
+.themebar{display:flex;justify-content:flex-end;margin:0 0 1.2rem}
+.themetoggle{display:inline-flex;align-items:center;gap:.45em;background:none;
+  border:1px solid var(--rule);color:var(--ink-soft);border-radius:999px;
+  padding:.34em .8em .34em .7em;cursor:pointer;
+  font:500 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em}
+.themetoggle:hover{border-color:var(--ink-faint);color:var(--ink)}
+.themetoggle:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.themetoggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+/* the icon shows the theme the button switches TO, matching its text label */
+.themetoggle .i-sun{display:none}
+.themetoggle .i-moon{display:inline}
+@media(prefers-color-scheme:dark){
+  html:not([data-theme]) .themetoggle .i-sun{display:inline}
+  html:not([data-theme]) .themetoggle .i-moon{display:none}
+}
+html[data-theme="dark"] .themetoggle .i-sun{display:inline}
+html[data-theme="dark"] .themetoggle .i-moon{display:none}
+html[data-theme="light"] .themetoggle .i-sun{display:none}
+html[data-theme="light"] .themetoggle .i-moon{display:inline}
+
+/* research status — subtle left rules rather than warning boxes */
+.status{border-left:2px solid var(--rule);padding:.1em 0 .1em 1.05em;margin:1.5em 0;
+  color:var(--ink-soft)}
+.status p{margin:.35em 0}
+.status .tag{display:block;font:600 11px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.15em}
+.status-est{border-left-color:#5f9b65}
+.status-est .tag{color:#5f9b65}
+.status-fail{border-left-color:#b5651d}
+.status-fail .tag{color:#b5651d}
+.status-wd{border-left-color:#a02020}
+.status-wd .tag{color:#a02020}
+.status-open{border-left-color:#7a7f9a}
+.status-open .tag{color:#7a7f9a}
+html[data-theme="dark"] .status-est,html[data-theme="dark"] .status-est .tag{border-left-color:#7fb886;color:#7fb886}
+html[data-theme="dark"] .status-fail,html[data-theme="dark"] .status-fail .tag{border-left-color:#d99a5b;color:#d99a5b}
+html[data-theme="dark"] .status-wd,html[data-theme="dark"] .status-wd .tag{border-left-color:#e07a7a;color:#e07a7a}
+html[data-theme="dark"] .status-open,html[data-theme="dark"] .status-open .tag{border-left-color:#a4a9c4;color:#a4a9c4}
+html[data-theme="dark"] .status-est p,html[data-theme="dark"] .status-fail p,
+html[data-theme="dark"] .status-wd p,html[data-theme="dark"] .status-open p{color:var(--ink-soft)}
+.status-est p,.status-fail p,.status-wd p,.status-open p{color:var(--ink-soft)}
+
+.pill{display:inline-block;font:600 11px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.04em;text-transform:uppercase;padding:.1em .5em;border-radius:3px;
+  vertical-align:.08em;border:1px solid}
+.pill-pass{background:#eaf3ec;color:#3f7a46;border-color:#cfe3d4}
+.pill-fail{background:#f7ece4;color:#9a5a20;border-color:#e8d3c2}
+html[data-theme="dark"] .pill-pass{background:#1c2c21;color:#8fd3a4;border-color:#2e4a37}
+html[data-theme="dark"] .pill-fail{background:#31261d;color:#dfa878;border-color:#4d3b2b}
+
+.chainbox{border:1px solid var(--rule);border-left:3px solid var(--link);background:var(--panel);
+  padding:1.15em 1.35em;margin:1.7em 0;color:var(--ink);
+  font:13.5px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;
+  overflow-x:auto;border-radius:2px}
+.chainbox .unk{color:#a02020;font-weight:600}
+html[data-theme="dark"] .chainbox .unk{color:#e07a7a}
+
+.scorecard td:first-child{font:500 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
   white-space:nowrap}
-.did{border-top:1px solid var(--rule);margin-top:2.4em;padding-top:1.2em}
-.did h3{font-size:15px;margin:1.4em 0 .4em}
-figure.wide{margin:2em -2rem}
-@media (max-width:900px){figure.wide{margin:2em 0}}
+figure.wide{margin:2em -2.6rem}
+@media (max-width:980px){figure.wide{margin:2em 0}}
+/* Figures are never inverted or hue-rotated. Blue is Base and orange is SFT throughout, and a
+   filter would change what the reader is looking at. The plot is shown exactly as generated, on a
+   white card that reads cleanly against either page background. */
+figure img{max-width:100%;height:auto;display:block;background:#fff;
+  border:1px solid var(--rule);border-radius:3px;padding:6px}
+html[data-theme="dark"] figure img{border-color:#3a3d3a}
+.tablewrap{overflow-x:auto}
