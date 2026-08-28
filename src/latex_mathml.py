@@ -19,7 +19,8 @@ REL = {"approx": "≈", "neq": "≠", "leq": "≤", "geq": "≥", "gg": "≫", "
        "leftarrow": "←", "rightarrow": "→", "to": "→", "mapsto": "↦", "in": "∈",
        "times": "×", "cdot": "⋅", "pm": "±", "propto": "∝", "equiv": "≡",
        "top": "⊤", "langle": "⟨", "rangle": "⟩", "dots": "…", "ldots": "…",
-       "notin": "∉", "subset": "⊂", "circ": "∘"}
+       "notin": "∉", "subset": "⊂", "circ": "∘", "bullet": "•", "star": "⋆",
+       "cup": "∪", "cap": "∩", "forall": "∀", "exists": "∃"}
 # note: "sum" is deliberately NOT here -- it is a big operator taking under/over
 # limits, and treating it as an operator name renders its index as a subscript.
 OPS = {"log", "exp", "softmax", "mean", "max", "min", "cos", "sin", "argmax"}
