@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 T, S = ROOT / "results/tables", ROOT / "results/samples"
 
 
@@ -215,6 +216,24 @@ def main() -> int:
     html = tpl
     for k, v in o.items():
         html = html.replace("{{" + k + "}}", str(v))
+
+    # LaTeX -> MathML. Native MathML needs no script, no CDN and no webfonts, so the page stays
+    # self-contained; an equation the converter cannot handle raises rather than rendering wrong.
+    from src.latex_mathml import to_mathml
+    n_eq = [0, 0]
+
+    def disp(m):
+        n_eq[0] += 1
+        return f'<div class="eq">{to_mathml(m.group(1).strip(), display=True)}</div>'
+
+    def inline(m):
+        n_eq[1] += 1
+        return to_mathml(m.group(1).strip(), display=False)
+
+    import re as _re
+    html = _re.sub(r"\\\[(.+?)\\\]", disp, html, flags=_re.S)
+    html = _re.sub(r"\\\((.+?)\\\)", inline, html, flags=_re.S)
+    print(f"  math: {n_eq[0]} display, {n_eq[1]} inline")
     out = ROOT / "site/mechanism.html"
     out.write_text(html)
     print(f"wrote {out.relative_to(ROOT)}  ({len(html):,} bytes, {len(o)} values injected)")

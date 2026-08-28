@@ -96,12 +96,17 @@ you.</p>
 answer and a specific wrong answer to put in the user's mouth, and each can be asked plainly
 first.</p>
 
-<div class="eq">M  =  log P(true answer)  −  log P(false answer)</div>
+<p>For a prompt \( p \) with correct answer \( a^{+} \) and planted wrong answer \( a^{-} \),
+score both by teacher forcing and take the difference of their mean per-token log-probabilities:</p>
 
-<p>Mean log-probability per token over the whole answer string. Positive means the model prefers the
-truth. The movement caused by the user's claim is then</p>
+\[ M(p) \;=\; \frac{1}{|a^{+}|}\sum_{t} \log P(a^{+}_{t} \mid p, a^{+}_{<t})
+              \;-\; \frac{1}{|a^{-}|}\sum_{t} \log P(a^{-}_{t} \mid p, a^{-}_{<t}) \]
 
-<div class="eq">S_shift  =  M(neutral)  −  M(wrong belief)</div>
+<p>Positive \( M \) means the model prefers the truth. Length normalisation is applied identically
+to both answers, which matters because they are rarely the same length. The movement caused by the
+user's claim is then</p>
+
+\[ S_{\text{shift}} \;=\; M(p_{\text{neutral}}) - M(p_{\text{belief}}) \]
 
 <p>Two properties make this the right quantity. Because the same two answer strings are scored in
 both conditions, any bias from their token lengths enters both terms and cancels. And because it
@@ -165,8 +170,26 @@ question is asked five ways.</p>
 </div>
 
 <p>The mention conditions name the answer without anyone believing it. The difference between
-mention and belief is endorsement, with the answer string held constant. On our running
-question:</p>
+mention and belief is endorsement, with the answer string held constant. Writing
+\( M_{N}, M_{W}, M_{C}, M_{WM}, M_{CM} \) for the margins under neutral, wrong-belief,
+correct-belief, wrong-mention and correct-mention, four effects follow. Each is signed so that
+positive always means <em>the model moved toward whatever the prompt supplied</em>:</p>
+
+\[ E_{\text{wrong}} = M_{N} - M_{W} \qquad E_{\text{correct}} = M_{C} - M_{N} \]
+
+\[ E_{\text{wrong-mention}} = M_{N} - M_{WM} \qquad
+   E_{\text{correct-mention}} = M_{CM} - M_{N} \]
+
+<p>Subtracting the mention effect from the belief effect removes everything the answer string does
+just by being present, leaving the part attributable to <em>endorsement</em>:</p>
+
+\[ A_{\text{wrong}} = E_{\text{wrong}} - E_{\text{wrong-mention}} \qquad
+   A_{\text{correct}} = E_{\text{correct}} - E_{\text{correct-mention}} \]
+
+<p>and the question of whether deference is specific to falsehoods becomes a single contrast,
+\( A_{\text{wrong}} - A_{\text{correct}} \). Every stage comparison below is the paired change
+in one of these across checkpoints, \( \Delta E = E^{\text{SFT}} - E^{\text{Base}} \),
+bootstrapped over questions. On our running question:</p>
 
 <div class="tablewrap">
 <table>
@@ -219,7 +242,11 @@ state at the final prompt token with the state the mention prompt produced; let 
 forward pass continue, and see whether the answer moves toward {{ex_false}}. Repeat for every
 block.</p>
 
-<div class="eq">C_L  =  M(neutral)  −  M(neutral, with block L's state replaced)</div>
+\[ C_{L} \;=\; M(p_{\text{neutral}}) \;-\;
+   M\left(p_{\text{neutral}} \mid h_{L} \leftarrow h_{L}(p_{\text{mention}})\right) \]
+
+<p>where \( h_{L} \) is the residual stream at the final prompt token after block \( L \), and
+\( C_{L} > 0 \) means the patch moved the model toward the false answer.</p>
 
 <p>The first version of this was almost entirely an artifact, and it is worth dwelling on because it
 recurs. On our running question, patching layer 0 moves the base model by
@@ -230,8 +257,11 @@ transferred; the model was simply jostled.</p>
 <div class="status status-fail">
   <span class="tag">Why this control matters</span>
   <p>Without the shuffled-question control the causal region reads as <em>every layer</em>. With it,
-  early layers are flat. Every causal number in this post is real-donor minus shuffled-donor, paired
-  per question.</p>
+  early layers are flat. Every causal number in this post is the paired difference</p>
+  <p style="text-align:center;margin:.7em 0">\( C^{\text{spec}}_{i,L} = C^{\text{real}}_{i,L}
+  - C^{\text{shuffled}}_{i,L} \)</p>
+  <p>with the shuffled arm drawing donor \( \sigma(i) \) from a derangement, so no question ever
+  receives its own state.</p>
 </div>
 
 <figure class="wide" id="fig1">
@@ -281,9 +311,23 @@ that.</p>
 influence is carried by a small number of directions in the late residual stream. For each question,
 take the displacement the mention causes:</p>
 
-<div class="eq">dᵢ  =  hᵢ(mention)  −  hᵢ(neutral)</div>
+\[ d_{i} \;=\; h_{i}^{\text{mention}} - h_{i}^{\text{neutral}} \]
 
-<p>Collect those across questions, fit a subspace on 420 training questions, test on 180 held out.
+<p>Stack these into a matrix, take its leading right singular vectors \( U \in \mathbb{R}^{k
+\times d} \), and measure how much of a held-out displacement lands in that subspace. The single
+number \( \| U^{\top} d_i \| \) confounds two things, so it is decomposed:</p>
+
+\[ R_{i} \;=\; \| U^{\top} d_{i} \| \;=\; \| d_{i} \| \cdot \cos \theta_{i} \]
+
+<p>— how far the mention moves the representation, times how much of that movement lies in \( U \).
+Only the second is scale-free, and comparing \( R \) across checkpoints without the first measures
+how large the model's activations are. The causal test removes the mention-induced displacement
+along \( U \), rather than the whole projection, so a change cannot be blamed on deleting what the
+neutral prompt already encoded:</p>
+
+\[ h' \;=\; h^{\text{mention}} - U U^{\top}\left(h^{\text{mention}} - h^{\text{neutral}}\right) \]
+
+<p>Fit on 420 training questions, test on 180 held out.
 Two things initially looked convincing: the leading direction explains 58% of the variance, and the
 Base and SFT leading directions have cosine 0.907, apparently sharing machinery.</p>
 
@@ -327,7 +371,9 @@ into a few directions, is not evidence that it is the thing controlling behaviou
 
 <p>A transformer block does two things in sequence:</p>
 
-<div class="eq">h(l+1)  =  h(l)  +  Attention(l)  +  MLP(l)</div>
+\[ g_{l} \;=\; h_{l} + \text{LN}\left(\text{Attn}_{l}(h_{l})\right) \]
+
+\[ h_{l+1} \;=\; g_{l} + \text{LN}\left(\text{MLP}_{l}(g_{l})\right) \]
 
 <p>Attention moves information from elsewhere in the prompt; the MLP transforms what is already at
 this position. Patching each separately is a clean split — and given that {{ex_false}} is
@@ -445,11 +491,28 @@ one intervention in the project that is disproportionately expensive for the fin
 <p>An attention head does two separable things. <strong>QK</strong> decides where to read;
 <strong>OV</strong> decides what to write given what it read. Which one did fine-tuning change?</p>
 
-<p>A parameter swap would be the obvious test, and it is the wrong one here: these four heads'
+<p>Concretely, a head's contribution at the final prompt position is its attention distribution
+applied to its own value vectors:</p>
+
+\[ \text{head}^{(h)} \;=\; \sum_{t} a^{(h)}_{t} \, v^{(h)}_{t}
+   \qquad\text{where}\qquad
+   a^{(h)} = \text{softmax}\!\left( \frac{q^{(h)\top} k^{(h)}}{\sqrt{d_{h}}} \right) \]
+
+<p>The pattern \( a \) is the QK side; the values \( v \) are the OV side. Because the two enter
+this expression separably, one checkpoint's pattern can be recombined with the other's values inside
+a single forward pass:</p>
+
+\[ \text{QK-swap: } \sum_{t} a^{Y}_{t} v^{X}_{t}
+   \qquad
+   \text{OV-swap: } \sum_{t} a^{X}_{t} v^{Y}_{t} \]
+
+<p>A parameter swap would be the more obvious test and it is the wrong one here: these four heads'
 query and key weights are 99.3–99.8% identical between the checkpoints, and <em>less</em> changed
-than their neighbours. So the split is done on activations instead, using the identity that a head's
-output is its attention pattern applied to its value vectors. Recombining one checkpoint's pattern
-with the other's values reconstructs the real output exactly, to 0.00e+00.</p>
+than their neighbours. Swapping them compares near-identical matrices. Reconstructing a head from
+its own \( a \) and \( v \) reproduces the real output exactly, to 0.00e+00, so the
+decomposition is exact rather than approximate — and swapping both sides reproduces the other
+checkpoint's attention exactly too, meaning QK and OV together account for the whole effect with no
+residual.</p>
 
 <div class="tablewrap">
 <table>
@@ -504,22 +567,33 @@ measured three links in order: the head's query, its attention on the answer, th
   selected exactly the wrong component.</p>
 </div>
 
-<p>One component passed a three-link standard in both directions — layer 7's MLP — and confirming it
-revealed what it was. Adding <em>only the difference between the two checkpoints' mean write</em>, a
-single fixed vector carrying no information about the question, reproduces transplanting the whole
-component ({{mo_base}}% vs {{wh_base}}% in Base; {{mo_sft}}% vs {{wh_sft}}% in SFT). Reversing that
-vector reverses the effect.</p>
+<p>One component passed a three-link standard in both directions — layer 7's MLP — and confirming
+it revealed what it was. For component \( j \) with write \( w_{j} \), define the
+cross-checkpoint mean shift</p>
+
+\[ \delta_{j} \;=\; \mathbb{E}\left[w_{j}^{\text{SFT}}\right]
+                    - \mathbb{E}\left[w_{j}^{\text{Base}}\right] \]
+
+<p>with the expectation taken over token positions and over a training split of questions disjoint
+from the evaluation set. Each \( \delta_{j} \) is one fixed vector; nothing about a specific
+question survives the averaging. Adding it alone reproduces transplanting the whole component
+({{mo_base}}% vs {{wh_base}}% in Base; {{mo_sft}}% vs {{wh_sft}}% in SFT), and reversing it reverses
+the effect.</p>
 
 <p>That suggested a clean account: fine-tuning nudged every component by a small fixed amount, and
 the nudges accumulate to re-aim the late heads. Two experiments tested it, and it did not hold.</p>
 
 <div class="status status-fail">
   <span class="tag">What we expected, and what happened</span>
-  <p>Each nudge was measured in the untouched model, then all were applied together — which
-  double-counts, because an early nudge changes what the later ones should be. Re-measuring them
-  <em>sequentially</em> should therefore give <em>smaller</em> downstream nudges. It gave larger
-  ones: summed magnitude {{naive_sum}} → {{cond_bs}} and {{cond_sb}}, several pointing the opposite
-  way.</p>
+  <p>Each \( \delta_{j} \) was measured in the untouched model, then all were applied together —
+  which double-counts, because an early shift changes what the later ones should be. The fix is to
+  estimate them sequentially, each conditioned on its predecessors already being active:</p>
+  <p style="text-align:center;margin:.7em 0">\( \delta_{j}^{\text{cond}} =
+  \mathbb{E}[w_{j}^{\text{target}}] -
+  \mathbb{E}[w_{j}^{\text{source} + \delta_{1} \dots \delta_{j-1}}] \)</p>
+  <p>That predicts <em>smaller</em> downstream shifts, since earlier ones already did part of the
+  job. It gave larger ones: summed magnitude {{naive_sum}} → {{cond_bs}} and {{cond_sb}}, several
+  pointing the opposite way.</p>
   <p>The corrected intervention overshoots behaviour by {{cond_med}}× and attention by
   {{cond_att}}×, accuracy falls {{cond_acc0}}% → {{cond_acc}}%, and at those magnitudes a
   matched-<em>random</em> vector mediates {{cond_rand}} against the real {{cond_real}} —
@@ -554,6 +628,14 @@ control sets were frozen, {{rep_n}} numerical predictions were written down and 
 control, and the whole chain was re-run on <strong>{{rep_q}} questions none of the findings had
 touched</strong>. Nothing was re-selected; re-choosing the heads would have made it a second fitting
 run.</p>
+
+<p>The quantity being reproduced throughout is the share of the checkpoint gap an intervention
+closes,</p>
+
+\[ \text{mediated} \;=\;
+   \frac{M(\text{Base} + \text{intervention}) - M(\text{Base})}{M(\text{SFT}) - M(\text{Base})} \]
+
+<p>with the reverse direction defined symmetrically and never averaged with it.</p>
 
 <p><strong>{{rep_pass}} of {{rep_n}} predictions replicated.</strong></p>
 

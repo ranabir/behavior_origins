@@ -411,6 +411,20 @@ html[data-theme="light"]{
   --rule:#e4e2dc; --rule-soft:#efede7; --link:#5f9b65; --link-hover:#3f7a46; --panel:#f6f5f0;
 }
 
+/* Section numbers in body headings. The TOC styles its own .n; without this the numeral runs
+   straight into the title ("11Upstream"). */
+.post h2 .n{color:var(--ink-faint);font-weight:400;font-variant-numeric:tabular-nums}
+.post h2 .n::after{content:".";margin-right:.42em}
+.toc a .n::after{content:""}
+
+/* display equations */
+.eq{margin:1.5em 0;padding:.85em 1em;background:var(--panel);border:1px solid var(--rule-soft);
+  border-radius:2px;overflow-x:auto;text-align:center}
+.eq math{font-size:1.06em}
+math{color:var(--ink)}
+.post p math,.post li math{font-size:1em;vertical-align:baseline}
+.eq math{display:block;margin:0 auto}
+
 .themebar{display:flex;justify-content:flex-end;margin:0 0 1.2rem}
 .themetoggle{display:inline-flex;align-items:center;gap:.45em;background:none;
   border:1px solid var(--rule);color:var(--ink-soft);border-radius:999px;

@@ -193,8 +193,11 @@ results. A SKIP is not a PASS.
 CLAUDE.md                 engineering + scientific philosophy
 configs/                  config.yaml, model_registry.yaml (verified checkpoints, pinned revisions)
 site/                     essays — index.html (Part A, precursor) and mechanism.html
-                          (Part B, this project). No JavaScript. mechanism.html is BUILT from
-                          results/tables/ by scripts/41, so it cannot drift from the data.
+                          (Part B, this project). mechanism.html is BUILT from results/tables/
+                          by scripts/41, so it cannot drift from the data; its equations are
+                          native MathML generated from LaTeX by src/latex_mathml.py, so the
+                          page needs no CDN, no webfonts and no math library. The only script
+                          is the theme toggle.
 data/                     sycophancy prompts + side-effect prompts
 src/                      library: subspace geometry, interventions, lineage, probes, stats
 scripts/                  00_validate_inputs · 00_validate_precursor_results · 01…40
