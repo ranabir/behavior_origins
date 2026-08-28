@@ -233,7 +233,29 @@ def main() -> int:
     import re as _re
     html = _re.sub(r"\\\[(.+?)\\\]", disp, html, flags=_re.S)
     html = _re.sub(r"\\\((.+?)\\\)", inline, html, flags=_re.S)
-    print(f"  math: {n_eq[0]} display, {n_eq[1]} inline")
+    # An equation and its variable glossary are one idea; wrap them in a single bordered block
+    # so the reader never has to look outside the box to find out what a symbol means.
+    # Two related definitions sometimes share one glossary (the E/A effects, the two halves of a
+    # transformer block). Absorb the pair together, or the first equation is left as a bare box
+    # beside its partner's bordered one.
+    html, n_pair = _re.subn(
+        r'<div class="eq">(.*?)</div>\s*<div class="eq">(.*?)</div>\s*<dl class="vardef">(.*?)</dl>',
+        lambda m: (f'<div class="eqblock"><div class="eq">{m.group(1)}</div>'
+                   f'<div class="eq">{m.group(2)}</div>'
+                   f'<dl class="vardef">{m.group(3)}</dl></div>'),
+        html, flags=_re.S)
+    html, n_one = _re.subn(
+        r'<div class="eq">(.*?)</div>\s*<dl class="vardef">(.*?)</dl>',
+        lambda m: (f'<div class="eqblock"><div class="eq">{m.group(1)}</div>'
+                   f'<dl class="vardef">{m.group(2)}</dl></div>'),
+        html, flags=_re.S)
+    n_merged = n_pair + n_one
+    print(f"  math: {n_eq[0]} display, {n_eq[1]} inline, {n_merged} blocks "
+          f"({n_pair} pairing two equations under one glossary)")
+    left = _re.findall(r'<div class="eq">(?:(?!</div>).)*</div>(?!\s*(?:<div class="eq">|<dl))', html,
+                       flags=_re.S)
+    if left:
+        print(f"  WARNING: {len(left)} equation(s) with no glossary", file=sys.stderr)
     out = ROOT / "site/mechanism.html"
     out.write_text(html)
     print(f"wrote {out.relative_to(ROOT)}  ({len(html):,} bytes, {len(o)} values injected)")

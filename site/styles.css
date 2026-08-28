@@ -417,7 +417,14 @@ html[data-theme="light"]{
 .post h2 .n::after{content:".";margin-right:.42em}
 .toc a .n::after{content:""}
 
-/* variable glossary under an equation */
+/* An equation and the meaning of its symbols are one unit, in one bordered block. */
+.eqblock{margin:1.6em 0;background:var(--panel);border:1px solid var(--rule-soft);
+  border-radius:3px;overflow:hidden}
+.eqblock .eq{margin:0;border:0;border-radius:0;background:none;padding:1em 1.1em .9em}
+.eqblock .eq + .eq{padding-top:0}
+.eqblock .vardef{margin:0;padding:.85em 1.15em .95em;
+  border-top:1px solid var(--rule-soft);background:transparent}
+
 .vardef{margin:.55em 0 1.6em;padding:0 0 0 .1em;display:grid;
   grid-template-columns:auto 1fr;gap:.28em 1em;align-items:baseline}
 .vardef dt{margin:0;text-align:right;color:var(--ink);white-space:nowrap}
@@ -450,8 +457,14 @@ math{color:var(--ink)}
 .post p math,.post li math{font-size:1em;vertical-align:baseline}
 .eq math{display:block;margin:0 auto}
 
-/* Fixed top-right so it is reachable from anywhere in a long page, with a 44px touch target. */
-.themebar{position:fixed;top:18px;right:20px;z-index:50}
+/* Anchored to the page grid rather than the viewport, so it sits with the contents rail on the
+   left of the text instead of stranded at the screen edge. Fixed, so it stays reachable in a long
+   page. pointer-events are re-enabled only on the button, leaving the rest of the strip
+   click-through. */
+.themebar{position:fixed;top:16px;left:0;right:0;z-index:50;pointer-events:none;
+  display:grid;grid-template-columns:var(--rail) minmax(0,var(--measure));
+  gap:3.5rem;justify-content:center;padding:0 1.5rem}
+.themebar .themetoggle{grid-column:1;justify-self:start;pointer-events:auto}
 .themetoggle{display:inline-flex;align-items:center;gap:.5em;
   background:var(--bg);border:1px solid var(--rule);color:var(--ink-soft);
   border-radius:999px;padding:0 1.05em;height:44px;min-width:44px;cursor:pointer;
@@ -463,8 +476,12 @@ math{color:var(--ink)}
 .themetoggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;flex:none}
 html[data-theme="dark"] .themetoggle{box-shadow:0 1px 3px rgba(0,0,0,.4),0 0 0 4px var(--bg)}
+@media (max-width:1080px){          /* the contents rail is hidden here; keep the button visible */
+  .themebar{grid-template-columns:minmax(0,var(--measure));}
+  .themebar .themetoggle{grid-column:1;justify-self:start}
+}
 @media (max-width:640px){
-  .themebar{top:10px;right:10px}
+  .themebar{top:10px;padding:0 .9rem}
   .themetoggle{padding:0;width:44px;justify-content:center}
   .themetoggle span{display:none}
 }
