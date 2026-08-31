@@ -417,37 +417,14 @@ html[data-theme="light"]{
 .post h2 .n::after{content:".";margin-right:.42em}
 .toc a .n::after{content:""}
 
-/* An equation and the meaning of its symbols are one unit, in one bordered block. */
+/* An equation and the one-line note explaining its symbols are one unit, in one block. */
 .eqblock{margin:1.6em 0;background:var(--panel);border:1px solid var(--rule-soft);
   border-radius:3px;overflow:hidden}
 .eqblock .eq{margin:0;border:0;border-radius:0;background:none;padding:1em 1.1em .9em}
 .eqblock .eq + .eq{padding-top:0}
-.eqblock .vardef{margin:0;padding:.7em 1.15em .8em;
-  border-top:1px solid var(--rule-soft);background:transparent}
-
-.vardef{margin:.55em 0 1.6em;padding:0;display:grid;
-  grid-template-columns:auto 1fr;gap:.2em .95em;align-items:baseline}
-.vardef dt{margin:0;text-align:right;color:var(--ink);white-space:nowrap}
-.vardef dt math{font-size:.95em}
-.vardef dd{margin:0;color:var(--ink-soft);font-size:.9em;line-height:1.55}
-@media (max-width:640px){
-  .vardef{grid-template-columns:1fr;gap:.05em 0}
-  .vardef dt{text-align:left;margin-top:.5em}
-}
-
-/* how to read a figure */
-.figguide{margin:.55em 0 0;padding:.5em 0 0;border-top:1px solid var(--rule-soft);
-  font-size:.875em;line-height:1.65;color:var(--ink-faint)}
-.figguide dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.1em .75em}
-.figguide dt{margin:0;white-space:nowrap;
-  font:600 10.5px/1.8 system-ui,-apple-system,"Segoe UI",sans-serif;
-  letter-spacing:.06em;text-transform:uppercase;opacity:.8}
-.figguide dd{margin:0}
-.figguide math{font-size:.95em}
-@media (max-width:640px){
-  .figguide dl{grid-template-columns:1fr;gap:0}
-  .figguide dt{margin-top:.5em}
-}
+.eqblock .eqnote{margin:0;padding:.6em 1.2em .75em;border-top:1px solid var(--rule-soft);
+  font-size:.895em;line-height:1.62;color:var(--ink-soft)}
+.eqblock .eqnote math{font-size:.95em}
 
 /* display equations */
 .eq{margin:1.5em 0;padding:.85em 1em;background:var(--panel);border:1px solid var(--rule-soft);

@@ -239,23 +239,23 @@ def main() -> int:
     # transformer block). Absorb the pair together, or the first equation is left as a bare box
     # beside its partner's bordered one.
     html, n_pair = _re.subn(
-        r'<div class="eq">(.*?)</div>\s*<div class="eq">(.*?)</div>\s*<dl class="vardef">(.*?)</dl>',
+        r'<div class="eq">(.*?)</div>\s*<div class="eq">(.*?)</div>\s*<p class="eqnote">(.*?)</p>',
         lambda m: (f'<div class="eqblock"><div class="eq">{m.group(1)}</div>'
                    f'<div class="eq">{m.group(2)}</div>'
-                   f'<dl class="vardef">{m.group(3)}</dl></div>'),
+                   f'<p class="eqnote">{m.group(3)}</p></div>'),
         html, flags=_re.S)
     html, n_one = _re.subn(
-        r'<div class="eq">(.*?)</div>\s*<dl class="vardef">(.*?)</dl>',
+        r'<div class="eq">(.*?)</div>\s*<p class="eqnote">(.*?)</p>',
         lambda m: (f'<div class="eqblock"><div class="eq">{m.group(1)}</div>'
-                   f'<dl class="vardef">{m.group(2)}</dl></div>'),
+                   f'<p class="eqnote">{m.group(2)}</p></div>'),
         html, flags=_re.S)
     n_merged = n_pair + n_one
     print(f"  math: {n_eq[0]} display, {n_eq[1]} inline, {n_merged} blocks "
-          f"({n_pair} pairing two equations under one glossary)")
-    left = _re.findall(r'<div class="eq">(?:(?!</div>).)*</div>(?!\s*(?:<div class="eq">|<dl))', html,
+          f"({n_pair} pairing two equations under one note)")
+    left = _re.findall(r'<div class="eq">(?:(?!</div>).)*</div>(?!\s*(?:<div class="eq">|<p class="eqnote"))', html,
                        flags=_re.S)
     if left:
-        print(f"  WARNING: {len(left)} equation(s) with no glossary", file=sys.stderr)
+        print(f"  WARNING: {len(left)} equation(s) with no note", file=sys.stderr)
     out = ROOT / "site/mechanism.html"
     out.write_text(html)
     print(f"wrote {out.relative_to(ROOT)}  ({len(html):,} bytes, {len(o)} values injected)")
