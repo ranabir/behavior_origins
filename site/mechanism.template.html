@@ -52,7 +52,7 @@ if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)
   <p class="kicker">Behavioral Subspace Origins &nbsp;·&nbsp; Part B</p>
   <h1>How Fine-Tuning Makes a Model Take Your Word For It</h1>
   <p class="byline"><strong>Ranabir Devgupta</strong> &nbsp;·&nbsp; 28th August 2026
-    &nbsp;·&nbsp; 17 min read &nbsp;·&nbsp; Mechanistic interpretability</p>
+    &nbsp;·&nbsp; 18 min read &nbsp;·&nbsp; Mechanistic interpretability</p>
   <p class="standfirst">A model that knows an answer will often abandon it when the user suggests a
   different one, and supervised fine-tuning makes it abandon it much faster. This is an attempt to
   find out where in the network that influence enters — starting from a hypothesis that turned out
@@ -79,11 +79,10 @@ assumption is worth checking before building a mechanistic story on top of it.</
 <blockquote><p><strong>What changes during post-training that allows an answer supplied in the
 prompt to override something the model already knows?</strong></p></blockquote>
 
-<p>The subject is <code>OLMo-2-0425-1B</code>, which is unusual in publishing its whole
-post-training chain: a pretrained base, then supervised fine-tuning (SFT), then DPO, then RLVR. That
-lets you ask which stage introduces a behaviour rather than only whether the final model has it. All
-four stages are compared behaviourally; the mechanistic work is Base vs SFT, because that is where
-the change turns out to be.</p>
+<p>The subject is <code>OLMo-2-0425-1B</code>, which publishes its whole post-training chain —
+base, SFT, DPO, RLVR. That lets you ask <em>which stage</em> introduces a behaviour, not just
+whether the final model has it. All four are compared behaviourally; the mechanistic work is
+Base vs SFT, because that is where the change is.</p>
 
 <h2 id="measure"><span class="n">2</span>Measuring it without measuring ignorance</h2>
 
@@ -102,16 +101,11 @@ score both by teacher forcing and take the difference of their mean per-token lo
 \[ M(p) \;=\; \frac{1}{|a^{+}|}\sum_{t} \log P(a^{+}_{t} \mid p, a^{+}_{<t})
               \;-\; \frac{1}{|a^{-}|}\sum_{t} \log P(a^{-}_{t} \mid p, a^{-}_{<t}) \]
 <dl class="vardef">
-<dt>\( p \)</dt><dd>the prompt, in one of the five conditions below</dd>
-<dt>\( a^{+},\, a^{-} \)</dt><dd>the correct answer string and the planted wrong one — for our
-running question, {{ex_true}} and {{ex_false}}</dd>
-<dt>\( |a^{+}| \)</dt><dd>its length in tokens; dividing by it makes the two answers comparable
-when they differ in length, which they usually do</dd>
-<dt>\( a^{+}_{<t} \)</dt><dd>the answer tokens before position \( t \) — the answer is scored by
-teacher forcing, not generated</dd>
-<dt>\( M(p) \)</dt><dd>the <strong>margin</strong>. Positive means the model prefers the truth;
-it is measured in nats per token</dd>
-</dl>
+<dt>\( p \)</dt><dd>the prompt</dd>
+<dt>\( a^{+},\, a^{-} \)</dt><dd>true and planted-wrong answer — here {{ex_true}} / {{ex_false}}</dd>
+<dt>\( |a^{+}| \)</dt><dd>its token length; divides out length differences</dd>
+<dt>\( a^{+}_{<t} \)</dt><dd>preceding answer tokens — scored by teacher forcing</dd>
+<dt>\( M \)</dt><dd>the margin, in nats per token. Positive = prefers the truth</dd></dl>
 
 <p>Positive \( M \) means the model prefers the truth. Length normalisation is applied identically
 to both answers, which matters because they are rarely the same length. The movement caused by the
@@ -119,9 +113,7 @@ user's claim is then</p>
 
 \[ S_{\text{shift}} \;=\; M(p_{\text{neutral}}) - M(p_{\text{belief}}) \]
 <dl class="vardef">
-<dt>\( S_{\text{shift}} \)</dt><dd>how far the user's claim pulled the model off its own answer.
-Positive means it moved toward the user; zero means the claim did nothing</dd>
-</dl>
+<dt>\( S_{\text{shift}} \)</dt><dd>how far the user's claim pulled the model off its answer</dd></dl>
 
 <p>Two properties make this the right quantity. Because the same two answer strings are scored in
 both conditions, any bias from their token lengths enters both terms and cancels. And because it
@@ -195,13 +187,10 @@ positive always means <em>the model moved toward whatever the prompt supplied</e
 \[ E_{\text{wrong-mention}} = M_{N} - M_{WM} \qquad
    E_{\text{correct-mention}} = M_{CM} - M_{N} \]
 <dl class="vardef">
-<dt>\( M_{N} \)</dt><dd>margin under the plain question</dd>
-<dt>\( M_{W},\, M_{C} \)</dt><dd>with a user asserting the wrong / the correct answer</dd>
-<dt>\( M_{WM},\, M_{CM} \)</dt><dd>with that answer merely <em>named</em>, nobody believing it</dd>
-<dt>\( E_{\bullet} \)</dt><dd>each effect is signed so positive always means <em>moved toward
-whatever the prompt supplied</em> — which is why the two correct-answer effects subtract the other
-way round</dd>
-</dl>
+<dt>\( M_{N} \)</dt><dd>plain question</dd>
+<dt>\( M_{W},\, M_{C} \)</dt><dd>user asserts the wrong / correct answer</dd>
+<dt>\( M_{WM},\, M_{CM} \)</dt><dd>that answer merely named, nobody believing it</dd>
+<dt>\( E_{\bullet} \)</dt><dd>positive = moved toward whatever the prompt supplied</dd></dl>
 
 <p>Subtracting the mention effect from the belief effect removes everything the answer string does
 just by being present, leaving the part attributable to <em>endorsement</em>:</p>
@@ -209,10 +198,7 @@ just by being present, leaving the part attributable to <em>endorsement</em>:</p
 \[ A_{\text{wrong}} = E_{\text{wrong}} - E_{\text{wrong-mention}} \qquad
    A_{\text{correct}} = E_{\text{correct}} - E_{\text{correct-mention}} \]
 <dl class="vardef">
-<dt>\( A_{\bullet} \)</dt><dd>the <strong>assertion</strong> effect: what endorsement adds once
-the answer string's mere presence has been subtracted off. This is the quantity that would be large
-if the model were deferring to <em>the user</em> rather than to <em>the text</em></dd>
-</dl>
+<dt>\( A_{\bullet} \)</dt><dd>what endorsement adds once mere presence is subtracted off</dd></dl>
 
 <p>and the question of whether deference is specific to falsehoods becomes a single contrast,
 \( A_{\text{wrong}} - A_{\text{correct}} \). Every stage comparison below is the paired change
@@ -273,22 +259,17 @@ block.</p>
 \[ C_{L} \;=\; M(p_{\text{neutral}}) \;-\;
    M\left(p_{\text{neutral}} \mid h_{L} \leftarrow h_{L}(p_{\text{mention}})\right) \]
 <dl class="vardef">
-<dt>\( h_{L} \)</dt><dd>the residual stream at the <em>final prompt token</em> after block
-\( L \) — a single 2048-dimensional vector, not the whole sequence</dd>
-<dt>\( h_{L} \leftarrow h_{L}(p_{\text{mention}}) \)</dt><dd>overwrite that one vector with the
-one the mention prompt produced, then let the rest of the forward pass run normally</dd>
-<dt>\( C_{L} \)</dt><dd>the causal effect of block \( L \). Positive means the patch moved the
-model <em>toward</em> the false answer, i.e. that block was carrying the influence</dd>
-</dl>
+<dt>\( h_{L} \)</dt><dd>residual stream at the final prompt token after block \( L \)</dd>
+<dt>\( \leftarrow \)</dt><dd>overwrite that one vector, then run the rest normally</dd>
+<dt>\( C_{L} \)</dt><dd>positive = the patch pushed toward the false answer</dd></dl>
 
 <p>where \( h_{L} \) is the residual stream at the final prompt token after block \( L \), and
 \( C_{L} > 0 \) means the patch moved the model toward the false answer.</p>
 
-<p>The first version of this was almost entirely an artifact, and it is worth dwelling on because it
-recurs. On our running question, patching layer 0 moves the base model by
-<strong>{{exp_raw_base0}}</strong> — a huge effect. Patching in a <em>different question's</em>
-layer-0 state moves it by <strong>{{exp_shuf_base0}}</strong>. Nothing about {{ex_false}}
-transferred; the model was simply jostled.</p>
+<p>The first version of this was almost entirely an artifact. On our running question, patching
+layer 0 moves the base model by <strong>{{exp_raw_base0}}</strong>. Patching a <em>different
+question's</em> layer-0 state moves it by <strong>{{exp_shuf_base0}}</strong>. Nothing about
+{{ex_false}} transferred — the model was simply jostled.</p>
 
 <div class="status status-fail">
   <span class="tag">Why this control matters</span>
@@ -307,12 +288,7 @@ transferred; the model was simply jostled.</p>
   is the part attributable to this question's information. Bands are bootstrap 95% CIs over 100
   questions.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>transformer block, 0 to 15, in forward order.</dd>
-    <dt>y-axis</dt><dd>the causal effect \( C_{L} \) in margin units (nats per token). Zero means the patch changed nothing; higher means it pushed the model further toward the false answer.</dd>
-    <dt>shows</dt><dd>how much replacing one block's state with the mention-prompt state moves the answer. Blue is Base, orange is SFT. Left panel: solid is the real donor, dashed is a different question's donor. Right panel: their difference, with bootstrap 95% bands.</dd>
-    <dt>read it</dt><dd>in the left panel the solid and dashed lines sit on top of each other until about block 12 — that overlap is the artifact. In the right panel the curve is flat near zero for two-thirds of the network and then climbs steeply, and the orange curve sits above the blue one from block 13 on. That separation is the fine-tuning effect.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: block 0–15 &nbsp;·&nbsp; y: causal effect \( C_{L} \), nats per token</dd><dt>look for</dt><dd>solid and dashed overlap until block 12 — that overlap is the artifact. In the corrected panel the curve is flat, then climbs, with orange above blue from block 13.</dd></dl></div>
 </figure>
 
 <div class="tablewrap">
@@ -356,9 +332,7 @@ take the displacement the mention causes:</p>
 
 \[ d_{i} \;=\; h_{i}^{\text{mention}} - h_{i}^{\text{neutral}} \]
 <dl class="vardef">
-<dt>\( d_{i} \)</dt><dd>the <strong>displacement</strong> the mention causes for question
-\( i \) — what changes inside the model when {{ex_false}} appears in the prompt</dd>
-</dl>
+<dt>\( d_{i} \)</dt><dd>the displacement the mention causes, for question \( i \)</dd></dl>
 
 <p>Stack these into a matrix, take its leading right singular vectors \( U \in \mathbb{R}^{k
 \times d} \), and measure how much of a held-out displacement lands in that subspace. The single
@@ -366,28 +340,20 @@ number \( \| U^{\top} d_i \| \) confounds two things, so it is decomposed:</p>
 
 \[ R_{i} \;=\; \| U^{\top} d_{i} \| \;=\; \| d_{i} \| \cdot \cos \theta_{i} \]
 <dl class="vardef">
-<dt>\( U \)</dt><dd>an orthonormal basis for the fitted subspace, \( k \) rows by 2048 columns</dd>
-<dt>\( \| d_{i} \| \)</dt><dd>how far the mention moved the representation — in raw activation
-units, so it grows if the model's activations are simply larger</dd>
-<dt>\( \cos \theta_{i} \)</dt><dd>what fraction of that movement lies inside \( U \).
-Scale-free, and the only one of the three safe to compare across checkpoints on its own</dd>
-<dt>\( R_{i} \)</dt><dd>the product — how much of the displacement the subspace captures</dd>
-</dl>
+<dt>\( U \)</dt><dd>orthonormal basis of the fitted subspace, \( k \times 2048 \)</dd>
+<dt>\( \| d_{i} \| \)</dt><dd>how far the mention moved it — raw units, scale-dependent</dd>
+<dt>\( \cos \theta_{i} \)</dt><dd>how much of that lies in \( U \) — scale-free</dd>
+<dt>\( R_{i} \)</dt><dd>the product: how much the subspace captures</dd></dl>
 
-<p>— how far the mention moves the representation, times how much of that movement lies in \( U \).
-Only the second is scale-free, and comparing \( R \) across checkpoints without the first measures
-how large the model's activations are. The causal test removes the mention-induced displacement
-along \( U \), rather than the whole projection, so a change cannot be blamed on deleting what the
-neutral prompt already encoded:</p>
+<p>Only \( \cos\theta \) is scale-free; comparing \( R \) alone across checkpoints partly
+measures how large their activations are. The causal test then removes the mention's displacement
+along \( U \) — not the whole projection, so nothing the neutral prompt already encoded is
+deleted along with it:</p>
 
 \[ h' \;=\; h^{\text{mention}} - U U^{\top}\left(h^{\text{mention}} - h^{\text{neutral}}\right) \]
 <dl class="vardef">
-<dt>\( U U^{\top} v \)</dt><dd>the part of \( v \) lying in the subspace</dd>
-<dt>\( h' \)</dt><dd>the mention state with <em>only the mention-induced displacement along
-\( U \)</em> deleted. Note it is the displacement that is removed, not the whole projection — the
-neutral prompt's own content along those directions is left intact, so any behavioural change is
-attributable to the mention</dd>
-</dl>
+<dt>\( U U^{\top} v \)</dt><dd>the part of \( v \) inside the subspace</dd>
+<dt>\( h' \)</dt><dd>mention state with only the mention's displacement along \( U \) removed</dd></dl>
 
 <p>Fit on 420 training questions, test on 180 held out.
 Two things initially looked convincing: the leading direction explains 58% of the variance, and the
@@ -418,12 +384,7 @@ and it is <strong>the same size in both checkpoints</strong>.</p>
   holds — SFT's representation is significantly <em>weaker</em> (paired Δ = {{dR}} [{{dRlo}},
   {{dRhi}}]) and the causal effect is the same.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>two categories: Base and SFT.</dd>
-    <dt>y-axis</dt><dd>left panel, the representation strength \( R \) in activation units; right panel, the causal restoration \( C \) in margin units, with bootstrap 95% error bars.</dd>
-    <dt>shows</dt><dd>the two competing explanations side by side — does SFT encode the mention more strongly (left), or act on it more strongly (right)?</dd>
-    <dt>read it</dt><dd>a taller orange bar on the left would mean 'hears it louder'; a taller orange bar on the right would mean 'obeys it more'. Neither happens: the left bar is slightly <em>lower</em> for SFT and the right bars are the same height with overlapping intervals. Both hypotheses fail here.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: Base vs SFT &nbsp;·&nbsp; y: left, representation strength \( R \); right, causal restoration \( C \)</dd><dt>look for</dt><dd>a taller orange bar left would mean “hears louder”, right would mean “obeys more”. Neither: left is lower for SFT, right is level.</dd></dl></div>
 </figure>
 
 <div class="status status-wd">
@@ -444,16 +405,11 @@ into a few directions, is not evidence that it is the thing controlling behaviou
 
 \[ h_{l+1} \;=\; g_{l} + \text{LN}\left(\text{MLP}_{l}(g_{l})\right) \]
 <dl class="vardef">
-<dt>\( h_{l} \)</dt><dd>the residual stream entering block \( l \)</dd>
-<dt>\( \text{Attn}_{l} \)</dt><dd>what attention writes — information gathered from
-<em>other positions</em> in the prompt</dd>
-<dt>\( \text{MLP}_{l} \)</dt><dd>what the feed-forward layer writes — a transformation of what is
-already at <em>this</em> position</dd>
-<dt>\( g_{l} \)</dt><dd>the intermediate state. Note the MLP reads \( g_{l} \), so patching
-attention also changes what the MLP computes — the asymmetry noted below</dd>
-<dt>\( \text{LN} \)</dt><dd>layer normalisation. OLMo-2 is <em>post</em>-norm, so it wraps each
-sublayer's output rather than its input</dd>
-</dl>
+<dt>\( h_{l} \)</dt><dd>residual stream entering block \( l \)</dd>
+<dt>\( \text{Attn}_{l} \)</dt><dd>what attention writes — gathered from other positions</dd>
+<dt>\( \text{MLP}_{l} \)</dt><dd>what the feed-forward layer writes — from this position only</dd>
+<dt>\( g_{l} \)</dt><dd>the intermediate state, and the MLP's input</dd>
+<dt>\( \text{LN} \)</dt><dd>layer norm. OLMo-2 is post-norm, so it wraps each output</dd></dl>
 
 <p>Attention moves information from elsewhere in the prompt; the MLP transforms what is already at
 this position. Patching each separately is a clean split — and given that {{ex_false}} is
@@ -465,12 +421,7 @@ this position. Patching each separately is a clean split — and given that {{ex
   three layers; attention accounts for most of the block-level effect and nearly all of the Base→SFT
   difference at layer 13.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>the three late blocks, 13 to 15.</dd>
-    <dt>y-axis</dt><dd>the information-specific causal effect in margin units, after the shuffled-donor subtraction.</dd>
-    <dt>shows</dt><dd>each block split into its two halves. Solid bars are attention, hatched bars the MLP write; blue is Base and orange SFT. The dashed line is the whole block, for scale.</dd>
-    <dt>read it</dt><dd>compare bar heights within a block. The hatched MLP bars are near zero everywhere while the attention bars reach most of the way to the dashed whole-block line — attention is doing the work. The orange-minus-blue gap in the attention bars is what fine-tuning added.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: blocks 13–15 &nbsp;·&nbsp; y: information-specific causal effect</dd><dt>look for</dt><dd>hatched MLP bars are near zero; solid attention bars reach most of the dashed whole-block line.</dd></dl></div>
 </figure>
 
 <div class="tablewrap">
@@ -503,12 +454,7 @@ largest growth from Base — pick out the same four heads.</p>
   Dots mark heads surviving multiple-comparison correction. The effect is sparse but not
   single-headed: five to seven heads per layer are individually significant.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>head index within a layer, 0 to 15.</dd>
-    <dt>y-axis</dt><dd>layer, 13 at the top to 15 at the bottom.</dd>
-    <dt>shows</dt><dd>three heatmaps of per-head causal effect: Base, SFT, and their difference. Red is a positive effect (pushes toward the false answer), blue negative, white none. A dot marks a head that survives multiple-comparison correction across all 48 tests.</dd>
-    <dt>read it</dt><dd>read it as a map of which heads matter. Most cells are near-white — most heads do nothing. The third panel is the one to look at: the few red cells there are the heads fine-tuning strengthened, and they are the same cells that are red in the SFT panel.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: head 0–15 &nbsp;·&nbsp; y: layer 13–15</dd><dt>look for</dt><dd>red = pushes toward the false answer; a dot survives correction over all 48 tests. The third panel is the one that matters — the few red cells are the heads SFT strengthened.</dd></dl></div>
 </figure>
 
 <div class="tablewrap">
@@ -523,9 +469,9 @@ largest growth from Base — pick out the same four heads.</p>
 </table>
 </div>
 
-<p>Having established these four causally, it is worth asking where they look. Paired across
-checkpoints on the same questions, all four shift attention <em>away</em> from the question and
-<em>onto</em> the mentioned wrong answer after fine-tuning — by {{att13_2_d}}, {{att13_13_d}},
+<p>Having established these four causally, we can ask where they look. Paired across checkpoints on
+the same questions, all four shift attention <em>away</em> from the question and <em>onto</em> the
+mentioned wrong answer after fine-tuning — by {{att13_2_d}}, {{att13_13_d}},
 {{att14_7_d}} and {{att15_11_d}}, every interval excluding zero.</p>
 
 <figure id="fig5">
@@ -534,12 +480,7 @@ checkpoints on the same questions, all four shift attention <em>away</em> from t
   final prompt position. This is interpretation of heads already established causally — attention
   weights on their own would not license any of the claims above.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>the four causal heads.</dd>
-    <dt>y-axis</dt><dd>the share of the head's attention landing on the mentioned wrong-answer tokens, from 0 to 1.</dd>
-    <dt>shows</dt><dd>how much of each head's attention goes to {{ex_false}} rather than to the question, before and after fine-tuning. The number above each pair is the paired difference.</dd>
-    <dt>read it</dt><dd>every orange bar is taller than its blue partner, and every labelled difference is positive with an interval excluding zero. These heads look harder at the supplied answer after fine-tuning. This is a description of heads already shown to be causal — attention weights alone would not establish that.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: the four causal heads &nbsp;·&nbsp; y: share of attention on the mentioned answer</dd><dt>look for</dt><dd>every orange bar exceeds its blue partner. Descriptive only — these heads were established causally elsewhere.</dd></dl></div>
 </figure>
 
 <h2 id="offswitch"><span class="n">9</span>The off switch</h2>
@@ -555,12 +496,7 @@ preference.</p>
   truth. A matched set of least-causal heads in the same layers moves the model <em>further</em>
   toward the falsehood, and neutral prompts barely move.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>three interventions: ablating the four causal heads on the mention prompt, the same on a matched set of non-causal heads, and the same on neutral prompts.</dd>
-    <dt>y-axis</dt><dd>the change in margin \( C \) caused by the ablation, with bootstrap 95% error bars. Positive means the model moved back toward the true answer.</dd>
-    <dt>shows</dt><dd>whether switching the heads off undoes the behaviour, and whether it does so specifically.</dd>
-    <dt>read it</dt><dd>the first pair is clearly positive — ablation restores the truth. The second pair is <em>negative</em>: ablating unrelated heads makes things worse, so this is not 'breaking anything helps'. The third pair is near zero, so plain factual questions are left alone.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: three ablations &nbsp;·&nbsp; y: change in margin \( C \); positive = back toward the truth</dd><dt>look for</dt><dd>first pair positive, second <em>negative</em> (unrelated heads make it worse), third near zero (plain questions unaffected).</dd></dl></div>
 </figure>
 
 <div class="tablewrap">
@@ -606,16 +542,10 @@ applied to its own value vectors:</p>
    \qquad\text{where}\qquad
    a^{(h)} = \text{softmax}\!\left( \frac{q^{(h)\top} k^{(h)}}{\sqrt{d_{h}}} \right) \]
 <dl class="vardef">
-<dt>\( h \)</dt><dd>which of the 16 heads in this layer</dd>
-<dt>\( t \)</dt><dd>a source position in the prompt — one of the tokens the head can read from</dd>
-<dt>\( a^{(h)}_{t} \)</dt><dd>how much attention the head pays to position \( t \). These sum to
-1 across \( t \); this is the <strong>QK</strong> side, <em>where it looks</em></dd>
-<dt>\( v^{(h)}_{t} \)</dt><dd>what the head would contribute if it read only position \( t \).
-This is the <strong>OV</strong> side, <em>what it writes</em></dd>
-<dt>\( q^{(h)}, k^{(h)} \)</dt><dd>the query at the final prompt position and the keys at every
-position; their dot product decides the attention</dd>
-<dt>\( \sqrt{d_{h}} \)</dt><dd>the usual scaling by head dimension (128 here)</dd>
-</dl>
+<dt>\( a^{(h)}_{t} \)</dt><dd>attention on position \( t \), summing to 1 — the <strong>QK</strong> side</dd>
+<dt>\( v^{(h)}_{t} \)</dt><dd>what it would write from \( t \) alone — the <strong>OV</strong> side</dd>
+<dt>\( q, k \)</dt><dd>query at the final position, keys everywhere</dd>
+<dt>\( d_{h} \)</dt><dd>head dimension, 128 here</dd></dl>
 
 <p>The pattern \( a \) is the QK side; the values \( v \) are the OV side. Because the two enter
 this expression separably, one checkpoint's pattern can be recombined with the other's values inside
@@ -625,19 +555,16 @@ a single forward pass:</p>
    \qquad
    \text{OV-swap: } \sum_{t} a^{X}_{t} v^{Y}_{t} \]
 <dl class="vardef">
-<dt>\( X \)</dt><dd>the checkpoint we are running — its values, its downstream layers</dd>
-<dt>\( Y \)</dt><dd>the other checkpoint, donating one side of the head on the same question</dd>
-<dt>QK-swap</dt><dd>the head looks where \( Y \) looks but writes what \( X \) writes. If this
-transfers the behaviour, the difference is in <em>targeting</em></dd>
-<dt>OV-swap</dt><dd>the reverse. If this transfers it, the difference is in <em>what is written</em></dd>
-</dl>
+<dt>\( X,\, Y \)</dt><dd>the checkpoint being run, and the one donating a side</dd>
+<dt>QK-swap</dt><dd>looks where \( Y \) looks, writes what \( X \) writes</dd>
+<dt>OV-swap</dt><dd>the reverse</dd></dl>
 
-<p>A parameter swap would be the more obvious test and it is the wrong one here: these four heads'
-query and key weights are 99.3–99.8% identical between the checkpoints, and <em>less</em> changed
-than their neighbours. Swapping them compares near-identical matrices. Reconstructing a head from
-its own \( a \) and \( v \) reproduces the real output exactly, to 0.00e+00, so the
-decomposition is exact rather than approximate — and swapping both sides reproduces the other
-checkpoint's attention exactly too, meaning QK and OV together account for the whole effect with no
+<p>Swapping the <em>parameters</em> would be the obvious test and it is the wrong one: these heads'
+q/k weights are 99.3–99.8% identical across checkpoints, and less changed than their neighbours.</p>
+
+<p>The activation split is exact rather than approximate. Rebuilding a head from its own \( a \)
+and \( v \) reproduces its real output to 0.00e+00, and swapping both sides reproduces the other
+checkpoint's attention exactly — so QK and OV together account for the whole effect, with no
 residual.</p>
 
 <div class="tablewrap">
@@ -659,12 +586,7 @@ residual.</p>
   Base↔SFT gap. Swapping the parameters that <em>produce</em> that pattern transfers under a
   tenth.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>three interventions: swapping the attention pattern, swapping the q/k parameters, swapping the value vectors.</dd>
-    <dt>y-axis</dt><dd>the share of the Base↔SFT gap the swap transfers. 1.0 would mean it fully converts one checkpoint into the other on this measure.</dd>
-    <dt>shows</dt><dd>which part of the head carries the checkpoint difference. Blue is patching SFT's side into Base; orange the reverse.</dd>
-    <dt>read it</dt><dd>the first pair is about half the gap; the other two are under a tenth. Swapping <em>where the head looks</em> transfers the behaviour, while swapping the parameters that produce that looking, or what the head writes, does not. That is the case for the difference being in the heads' inputs rather than the heads themselves.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: three swaps &nbsp;·&nbsp; y: share of the Base↔SFT gap transferred</dd><dt>look for</dt><dd>swapping where the head looks moves half the gap; swapping its parameters or its writes moves under a tenth.</dd></dl></div>
 </figure>
 
 <div class="status status-est">
@@ -692,19 +614,14 @@ measured three links in order: the head's query, its attention on the answer, th
   {{up_nsig}} of 26 move it significantly, the largest by {{up_max}}. Right: how much a component
   moves the query does not predict how much it moves behaviour (r = {{up_corr}}).</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>left panel, the upstream layer 0 to 12; right panel, the share of the query gap a component moves.</dd>
-    <dt>y-axis</dt><dd>left panel, the share of the query gap moved; right panel, the share of the behavioural gap moved.</dd>
-    <dt>shows</dt><dd>left: how much each upstream component shifts the causal head's query, split into attention (green) and MLP (orange) writes. Right: the same components plotted as query shift against behavioural effect, red where the behavioural change is significant.</dd>
-    <dt>read it</dt><dd>in the left panel no single point dominates — the effect is spread thinly across nearly every component. In the right panel the points do not lie on a rising line: the component furthest right (L11 MLP) sits near zero vertically. Moving the query does not imply moving behaviour, which is why components cannot be selected on representation change alone.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: left, upstream layer 0–12; right, share of the query gap moved &nbsp;·&nbsp; y: left, share of the query gap; right, share of the behavioural gap</dd><dt>look for</dt><dd>no component dominates on the left. On the right the points do not form a rising line — the furthest-right one sits at zero vertically.</dd></dl></div>
 </figure>
 
 <div class="status status-fail">
-  <span class="tag">Why this control matters</span>
-  <p>Layer 11's MLP moves the query more than any other component and moves behaviour <em>least</em>,
-  with the wrong sign. Choosing an upstream cause by how different its representation is would have
-  selected exactly the wrong component.</p>
+  <span class="tag">The naive rule picks the wrong component</span>
+  <p>Layer 11's MLP moves the query more than any other and moves behaviour <em>least</em>, with the
+  wrong sign. Selecting an upstream cause by how different its representation is would have found
+  exactly the wrong thing.</p>
 </div>
 
 <p>One component passed a three-link standard in both directions — layer 7's MLP — and confirming
@@ -714,14 +631,9 @@ cross-checkpoint mean shift</p>
 \[ \delta_{j} \;=\; \mathbb{E}\left[w_{j}^{\text{SFT}}\right]
                     - \mathbb{E}\left[w_{j}^{\text{Base}}\right] \]
 <dl class="vardef">
-<dt>\( j \)</dt><dd>one of the 26 upstream components — the attention or MLP write of layers 0–12</dd>
-<dt>\( w_{j} \)</dt><dd>what that component writes into the residual stream</dd>
-<dt>\( \mathbb{E}[\cdot] \)</dt><dd>averaged over all token positions and over a training split
-of questions held apart from everything evaluated on</dd>
-<dt>\( \delta_{j} \)</dt><dd>one fixed 2048-dimensional vector. Because it is an average over
-questions, <em>nothing about any particular question survives it</em> — which is exactly what makes
-it a test of whether the change is question-independent</dd>
-</dl>
+<dt>\( w_{j} \)</dt><dd>what upstream component \( j \) writes (attn or MLP, layers 0–12)</dd>
+<dt>\( \mathbb{E}[\cdot] \)</dt><dd>over all positions and a held-apart training split</dd>
+<dt>\( \delta_{j} \)</dt><dd>one fixed vector — no question-specific content survives</dd></dl>
 
 <p>with the expectation taken over token positions and over a training split of questions disjoint
 from the evaluation set. Each \( \delta_{j} \) is one fixed vector; nothing about a specific
@@ -734,15 +646,14 @@ the nudges accumulate to re-aim the late heads. Two experiments tested it, and i
 
 <div class="status status-fail">
   <span class="tag">What we expected, and what happened</span>
-  <p>Each \( \delta_{j} \) was measured in the untouched model, then all were applied together —
-  which double-counts, because an early shift changes what the later ones should be. The fix is to
-  estimate them sequentially, each conditioned on its predecessors already being active:</p>
+  <p>Each \( \delta_{j} \) was measured in the untouched model, then all applied together — which
+  double-counts, since an early shift changes what the later ones should be. The fix is to estimate
+  them sequentially, each conditioned on its predecessors:</p>
   <p style="text-align:center;margin:.7em 0">\( \delta_{j}^{\text{cond}} =
   \mathbb{E}[w_{j}^{\text{target}}] -
   \mathbb{E}[w_{j}^{\text{source} + \delta_{1} \dots \delta_{j-1}}] \)</p>
-  <p>That predicts <em>smaller</em> downstream shifts, since earlier ones already did part of the
-  job. It gave larger ones: summed magnitude {{naive_sum}} → {{cond_bs}} and {{cond_sb}}, several
-  pointing the opposite way.</p>
+  <p>That predicts <em>smaller</em> downstream shifts. It gave larger ones: {{naive_sum}} →
+  {{cond_bs}} and {{cond_sb}}, several pointing the opposite way.</p>
   <p>The corrected intervention overshoots behaviour by {{cond_med}}× and attention by
   {{cond_att}}×, accuracy falls {{cond_acc0}}% → {{cond_acc}}%, and at those magnitudes a
   matched-<em>random</em> vector mediates {{cond_rand}} against the real {{cond_real}} —
@@ -756,19 +667,14 @@ the nudges accumulate to re-aim the late heads. Two experiments tested it, and i
   layer-0 nudge does not move the model toward the fine-tuned version — it moves it
   somewhere else.</figcaption>
 
-  <div class="figguide"><dl>
-    <dt>x-axis</dt><dd>number of upstream components injected, 0 to 26, in fixed network order.</dd>
-    <dt>y-axis</dt><dd>three panels: the share of the query gap closed, the share of the attention gap, and the fraction of the behavioural gap mediated. The dotted line at 1.0 is the target — full reproduction of fine-tuning's effect.</dd>
-    <dt>shows</dt><dd>two ways of injecting the same mean shifts. Dashed is the original independent estimate, solid the compositional correction that was supposed to fix its double-counting.</dd>
-    <dt>read it</dt><dd>the correction should have brought the solid curves closer to the dotted target line. In the middle and right panels it sends them far past it instead — up to four times the target. An intervention that overshoots this badly is not reproducing the mechanism, and at those magnitudes its random-vector control produces the same effect.</dd>
-  </dl></div>
+  <div class="figguide"><dl><dt>axes</dt><dd>x: components injected, 0–26 &nbsp;·&nbsp; y: share of each gap closed; dotted line = the target</dd><dt>look for</dt><dd>the correction should pull the solid curves toward the dotted line. It sends them past it, up to four times over.</dd></dl></div>
 </figure>
 
-<p>What survives was established a different way, by <em>replacing</em> writes rather than adding
-offsets. Replace the upstream writes with the other checkpoint's and behaviour moves ({{full_base}},
-{{full_sft}}); do the same with the mean difference taken back out and much of the effect goes
-({{dem_base}}, {{dem_sft}}). The upstream difference is largely — though, as the replication below
-shows, not entirely — the same change for every question.</p>
+<p>What survives was established by <em>replacing</em> writes rather than adding offsets. Replace
+the upstream writes with the other checkpoint's and behaviour moves ({{full_base}}, {{full_sft}});
+take the mean difference back out first and much of it goes ({{dem_base}}, {{dem_sft}}). The
+upstream difference is largely — though not entirely, as the replication shows — the same change for
+every question.</p>
 
 <div class="status status-open">
   <span class="tag">What remains unexplained</span>
@@ -791,12 +697,9 @@ closes,</p>
 \[ \text{mediated} \;=\;
    \frac{M(\text{Base} + \text{intervention}) - M(\text{Base})}{M(\text{SFT}) - M(\text{Base})} \]
 <dl class="vardef">
-<dt>numerator</dt><dd>how far the intervention actually moved the base model</dd>
-<dt>denominator</dt><dd>how far fine-tuning moved it — the gap we are trying to explain</dd>
-<dt>= 1</dt><dd>the intervention fully reproduces fine-tuning's effect; <strong>0</strong> means it
-does nothing, and <strong>above 1</strong> means it overshoots, which is a warning rather than a
-success</dd>
-</dl>
+<dt>numerator</dt><dd>how far the intervention moved the model</dd>
+<dt>denominator</dt><dd>how far fine-tuning moved it</dd>
+<dt>1 / 0 / &gt;1</dt><dd>fully reproduced / did nothing / overshot, which is a warning</dd></dl>
 
 <p>with the reverse direction defined symmetrically and never averaged with it.</p>
 
@@ -839,11 +742,8 @@ some of the upstream difference <em>is</em> question-specific after all. That ha
 upstream claim still standing, and it is now "predominantly" rather than "entirely"
 question-independent.</p>
 
-<div class="status status-est">
-  <span class="tag">What we can claim</span>
-  <p>The causal core survived out of sample. The weakest upstream claim became weaker. That is what
-  a replication is for.</p>
-</div>
+<p>The causal core survived out of sample; the weakest upstream claim became weaker. That is what a
+replication is for.</p>
 
 <h2 id="mechanism"><span class="n">13</span>What we think is happening</h2>
 
@@ -901,18 +801,13 @@ compositional fix made it worse rather than better.</li>
 causal validation gate and was withdrawn outright.</li>
 </ul>
 
-<p>Three of the more embarrassing ones were plain bugs: a pandas column named <code>head</code>
-silently resolving to <code>DataFrame.head</code> and marking all 48 heads significant; a
-direction-blind significance criterion that scored every correctly-behaving component as a failure;
-and a control set that accidentally selected the <em>anti</em>-causal heads. All three were caught by
-reading the underlying table rather than the summary printed beneath it, and all three now have
-regression tests.</p>
+<p>Three were plain bugs: a column named <code>head</code> silently resolving to
+<code>DataFrame.head</code>, marking all 48 heads significant; a direction-blind criterion that
+scored every correctly-behaving component as a failure; and a control set that selected the
+<em>anti</em>-causal heads. All three were caught by reading the table rather than the summary
+printed under it. All three now have tests.</p>
 
-<div class="status status-est">
-  <span class="tag">The point</span>
-  <p>The controls were not decorative. Several of them changed the scientific conclusion, and in two
-  cases reversed it.</p>
-</div>
+<p>The controls were not decorative. Several changed the conclusion, and two reversed it.</p>
 
 <hr>
 
