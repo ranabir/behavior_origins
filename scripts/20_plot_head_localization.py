@@ -51,8 +51,9 @@ def main() -> int:
     fig.savefig(out / f"{a.tag}_fig1_attn_vs_mlp.png", bbox_inches="tight"); plt.close(fig)
 
     # Fig 2 — per-head map
-    fig, axes = plt.subplots(1, 3, figsize=(14.6, 3.3), dpi=200)
-    fig.subplots_adjust(wspace=0.45)
+    # 3.6:1 crushes to an unreadable strip in a text column; taller panels keep the ticks legible
+    fig, axes = plt.subplots(1, 3, figsize=(12.8, 4.6), dpi=200)
+    fig.subplots_adjust(wspace=0.42)
     grids = [("base", head[head.stage == "base"].pivot(index="layer", columns="head",
                                                        values="c_specific")),
              ("sft", head[head.stage == "sft"].pivot(index="layer", columns="head",

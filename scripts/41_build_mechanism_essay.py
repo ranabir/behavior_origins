@@ -235,27 +235,66 @@ def main() -> int:
     html = _re.sub(r"\\\((.+?)\\\)", inline, html, flags=_re.S)
     # An equation and its variable glossary are one idea; wrap them in a single bordered block
     # so the reader never has to look outside the box to find out what a symbol means.
-    # Two related definitions sometimes share one glossary (the E/A effects, the two halves of a
-    # transformer block). Absorb the pair together, or the first equation is left as a bare box
-    # beside its partner's bordered one.
-    html, n_pair = _re.subn(
-        r'<div class="eq">(.*?)</div>\s*<div class="eq">(.*?)</div>\s*<p class="eqnote">(.*?)</p>',
-        lambda m: (f'<div class="eqblock"><div class="eq">{m.group(1)}</div>'
-                   f'<div class="eq">{m.group(2)}</div>'
-                   f'<p class="eqnote">{m.group(3)}</p></div>'),
-        html, flags=_re.S)
-    html, n_one = _re.subn(
-        r'<div class="eq">(.*?)</div>\s*<p class="eqnote">(.*?)</p>',
-        lambda m: (f'<div class="eqblock"><div class="eq">{m.group(1)}</div>'
-                   f'<p class="eqnote">{m.group(2)}</p></div>'),
-        html, flags=_re.S)
-    n_merged = n_pair + n_one
-    print(f"  math: {n_eq[0]} display, {n_eq[1]} inline, {n_merged} blocks "
-          f"({n_pair} pairing two equations under one note)")
-    left = _re.findall(r'<div class="eq">(?:(?!</div>).)*</div>(?!\s*(?:<div class="eq">|<p class="eqnote"))', html,
-                       flags=_re.S)
-    if left:
-        print(f"  WARNING: {len(left)} equation(s) with no note", file=sys.stderr)
+    # No merging pass: the template marks each <div class="eqblock"> explicitly, because an
+    # HTML regex cannot tell where one equation's </div> ends. An earlier version used
+    # `<div class="eq">(.*?)</div>\\s*<p class="eqnote">` and, whenever a note did not immediately
+    # follow, expanded across several equations and swallowed the prose between them.
+    # Structural guards. Every display equation must sit in exactly one eqblock with exactly one
+    # note, and blocks must never nest. An earlier build merged equation and note with an HTML
+    # regex; whenever a note did not immediately follow, `(.*?)</div>` expanded across several
+    # equations and swallowed the prose between them, producing nested blocks with body text
+    # inside the formula box. The template now marks blocks explicitly and these assertions fail
+    # the build rather than shipping that again.
+    n_blk = html.count('<div class="eqblock">')
+    n_note = html.count('<p class="eqnote">')
+    n_eqdiv = html.count('<div class="eq">')
+    errs = []
+    if n_blk != n_note:
+        errs.append(f"{n_blk} eqblocks but {n_note} notes")
+    if n_eqdiv != n_eq[0]:
+        errs.append(f"{n_eqdiv} eq divs but {n_eq[0]} display equations")
+    # Walk the div structure once: eqblocks must not nest, and every note must fall inside one.
+    depth = eqdepth = 0
+    for m in _re.finditer(r'<div class="eqblock">|<div\b|</div>|<p class="eqnote">', html):
+        tok = m.group(0)
+        if tok == '<div class="eqblock">':
+            if eqdepth:
+                errs.append("nested eqblock")
+                break
+            eqdepth, depth = depth + 1, depth + 1
+        elif tok == "</div>":
+            depth -= 1
+            if eqdepth and depth < eqdepth:
+                eqdepth = 0
+        elif tok == '<p class="eqnote">':
+            if not eqdepth:
+                errs.append("note outside any eqblock")
+                break
+        else:
+            depth += 1
+    if errs:
+        print("  ERROR: " + "; ".join(errs), file=sys.stderr)
+        return 1
+
+    # Give every figure a floor on its rendered height. A 3.6:1 three-panel heatmap squeezed into
+    # the text column comes out 190px tall and is unreadable; below its floor the figure scrolls
+    # horizontally at full size instead of shrinking. The floor is derived from the file's real
+    # dimensions, so it cannot drift if a plot is regenerated at a different aspect.
+    import struct
+    MIN_H = 300
+
+    def floor_width(m):
+        src = m.group(1)
+        f = ROOT / "site" / src
+        w, hgt = struct.unpack(">II", f.read_bytes()[16:24])
+        need = round(MIN_H * w / hgt)
+        return (m.group(0)[:-1] + f' style="min-width:{need}px" '
+                f'width="{w}" height="{hgt}">')
+
+    html, n_img = _re.subn(r'<img src="(assets/[^"]+)"[^>]*>',
+                           lambda m: floor_width(m), html)
+    print(f"  figures: {n_img} given an intrinsic size and a min-width floor")
+
     out = ROOT / "site/mechanism.html"
     out.write_text(html)
     print(f"wrote {out.relative_to(ROOT)}  ({len(html):,} bytes, {len(o)} values injected)")

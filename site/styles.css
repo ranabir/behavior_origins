@@ -385,7 +385,8 @@ footer.colophon {
   .standfirst { font-size: 1.03rem; }
   h2 { font-size: 1.32rem; margin-top: 2.8rem; }
   h3 { font-size: 1.04rem; }
-  .eq { font-size: 0.72rem; padding: 0.8rem 0.9rem; }
+  .eqblock .eq { font-size: 0.78rem; padding: 0.8rem 0.75rem 0.7rem; }
+  .eqblock .eqnote { padding: 0.6rem 0.85rem 0.7rem; }
   table { font-size: 0.77rem; }
   .byline { margin-bottom: 2.4rem; }
 }
@@ -420,15 +421,16 @@ html[data-theme="light"]{
 /* An equation and the one-line note explaining its symbols are one unit, in one block. */
 .eqblock{margin:1.6em 0;background:var(--panel);border:1px solid var(--rule-soft);
   border-radius:3px;overflow:hidden}
-.eqblock .eq{margin:0;border:0;border-radius:0;background:none;padding:1em 1.1em .9em}
+.eqblock .eq{padding:1em 1.1em .9em}
 .eqblock .eq + .eq{padding-top:0}
 .eqblock .eqnote{margin:0;padding:.6em 1.2em .75em;border-top:1px solid var(--rule-soft);
   font-size:.895em;line-height:1.62;color:var(--ink-soft)}
 .eqblock .eqnote math{font-size:.95em}
 
 /* display equations */
-.eq{margin:1.5em 0;padding:.85em 1em;background:var(--panel);border:1px solid var(--rule-soft);
-  border-radius:2px;overflow-x:auto;text-align:center}
+/* Equations only ever appear inside .eqblock, so .eq carries no box of its own. Nothing else on
+   the page is boxed except the mechanism diagram. */
+.eq{margin:0;overflow-x:auto;text-align:center}
 .eq math{font-size:1.06em}
 math{color:var(--ink)}
 .post p math,.post li math{font-size:1em;vertical-align:baseline}
@@ -513,8 +515,19 @@ html[data-theme="dark"] .chainbox .unk{color:#e07a7a}
 
 .scorecard td:first-child{font:500 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
   white-space:nowrap}
+/* Wide figures bleed past the text column. The bleed must be given up BEFORE the layout drops the
+   contents rail, or between the two breakpoints the figure runs off the viewport and reads as
+   cropped. Full layout is 210 + 56 + 682 + 48 = 996px, and the bleed needs 2 x 41.6px on top, so
+   1160px leaves comfortable slack. */
 figure.wide{margin:2em -2.6rem}
-@media (max-width:980px){figure.wide{margin:2em 0}}
+@media (max-width:1160px){figure.wide{margin:2em 0}}
+
+/* Each figure carries a build-time min-width sized to keep its rendered height above ~300px. When
+   the column is narrower than that the figure scrolls rather than crushing a multi-panel plot to
+   an unreadable strip. width/height attributes are set from the file so the space is reserved
+   before the image loads. */
+figure{overflow-x:auto}
+figure img{max-width:100%}
 /* Figures are never inverted or hue-rotated. Blue is Base and orange is SFT throughout, and a
    filter would change what the reader is looking at. The plot is shown exactly as generated, on a
    white card that reads cleanly against either page background. */

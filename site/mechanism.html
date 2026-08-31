@@ -98,14 +98,20 @@ first.</p>
 <p>For a prompt <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>p</mi></mrow></math> with correct answer <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>a</mi><mo>+</mo></msup></mrow></math> and planted wrong answer <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>a</mi><mo>-</mo></msup></mrow></math>,
 score both by teacher forcing and take the difference of their mean per-token log-probabilities:</p>
 
-<div class="eqblock"><div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>M</mi><mo>(</mo><mi>p</mi><mo>)</mo><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mfrac><mn>1</mn><mo>|</mo><msup><mi>a</mi><mo>+</mo></msup><mo>|</mo></mfrac><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><mo lspace='0' rspace='0.15em'>log</mo><mi>P</mi><mo>(</mo><msubsup><mi>a</mi><mi>t</mi><mo>+</mo></msubsup><mo>∣</mo><mi>p</mi><mo>,</mo><msubsup><mi>a</mi><mo>&lt;</mo><mi>t</mi><mo>+</mo></msubsup><mo>)</mo><mspace width="0.28em"/><mo>-</mo><mspace width="0.28em"/><mfrac><mn>1</mn><mo>|</mo><msup><mi>a</mi><mo>-</mo></msup><mo>|</mo></mfrac><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><mo lspace='0' rspace='0.15em'>log</mo><mi>P</mi><mo>(</mo><msubsup><mi>a</mi><mi>t</mi><mo>-</mo></msubsup><mo>∣</mo><mi>p</mi><mo>,</mo><msubsup><mi>a</mi><mo>&lt;</mo><mi>t</mi><mo>-</mo></msubsup><mo>)</mo></mrow></math></div><p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>a</mi><mo>+</mo></msup></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>a</mi><mo>-</mo></msup></mrow></math> are the true and planted answers, scored rather than generated.
-Dividing by token length keeps the two comparable.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>M</mi><mo>(</mo><mi>p</mi><mo>)</mo><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mfrac><mn>1</mn><mo>|</mo><msup><mi>a</mi><mo>+</mo></msup><mo>|</mo></mfrac><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><mo lspace='0' rspace='0.15em'>log</mo><mi>P</mi><mo>(</mo><msubsup><mi>a</mi><mi>t</mi><mo>+</mo></msubsup><mo>∣</mo><mi>p</mi><mo>,</mo><msubsup><mi>a</mi><mo>&lt;</mo><mi>t</mi><mo>+</mo></msubsup><mo>)</mo><mspace width="0.28em"/><mo>-</mo><mspace width="0.28em"/><mfrac><mn>1</mn><mo>|</mo><msup><mi>a</mi><mo>-</mo></msup><mo>|</mo></mfrac><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><mo lspace='0' rspace='0.15em'>log</mo><mi>P</mi><mo>(</mo><msubsup><mi>a</mi><mi>t</mi><mo>-</mo></msubsup><mo>∣</mo><mi>p</mi><mo>,</mo><msubsup><mi>a</mi><mo>&lt;</mo><mi>t</mi><mo>-</mo></msubsup><mo>)</mo></mrow></math></div>
+<p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>a</mi><mo>+</mo></msup></mrow></math> and <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msup><mi>a</mi><mo>-</mo></msup></mrow></math> are the true and planted answers, scored rather than generated.
+Dividing by token length keeps the two comparable.</p>
+</div>
 
 <p>Positive <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>M</mi></mrow></math> means the model prefers the truth. Length normalisation is applied identically
 to both answers, which matters because they are rarely the same length. The movement caused by the
 user's claim is then</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>S</mi><mtext>shift</mtext></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>neutral</mtext></msub><mo>)</mo><mo>-</mo><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>belief</mtext></msub><mo>)</mo></mrow></math></div><p class="eqnote">How far the user's claim pulled the model off its own answer.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>S</mi><mtext>shift</mtext></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>neutral</mtext></msub><mo>)</mo><mo>-</mo><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>belief</mtext></msub><mo>)</mo></mrow></math></div>
+<p class="eqnote">How far the user's claim pulled the model off its own answer.</p>
+</div>
 
 <p>Two properties make this the right quantity. Because the same two answer strings are scored in
 both conditions, any bias from their token lengths enters both terms and cancels. And because it
@@ -174,14 +180,22 @@ mention and belief is endorsement, with the answer string held constant. Writing
 correct-belief, wrong-mention and correct-mention, four effects follow. Each is signed so that
 positive always means <em>the model moved toward whatever the prompt supplied</em>:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mtext>wrong</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>N</mi></msub><mo>-</mo><msub><mi>M</mi><mi>W</mi></msub><mspace width="2em"/><msub><mi>E</mi><mtext>correct</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>C</mi></msub><mo>-</mo><msub><mi>M</mi><mi>N</mi></msub></mrow></math></div><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mtext>wrong-mention</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>N</mi></msub><mo>-</mo><msub><mi>M</mi><mi>W</mi><mi>M</mi></msub><mspace width="2em"/><msub><mi>E</mi><mtext>correct-mention</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>C</mi><mi>M</mi></msub><mo>-</mo><msub><mi>M</mi><mi>N</mi></msub></mrow></math></div><p class="eqnote">Subscripts: <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi></mrow></math> plain, <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi></mrow></math>/<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>C</mi></mrow></math> a user asserting the wrong or correct answer,
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mtext>wrong</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>N</mi></msub><mo>-</mo><msub><mi>M</mi><mi>W</mi></msub><mspace width="2em"/><msub><mi>E</mi><mtext>correct</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>C</mi></msub><mo>-</mo><msub><mi>M</mi><mi>N</mi></msub></mrow></math></div>
+
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>E</mi><mtext>wrong-mention</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>N</mi></msub><mo>-</mo><msub><mi>M</mi><mi>W</mi><mi>M</mi></msub><mspace width="2em"/><msub><mi>E</mi><mtext>correct-mention</mtext></msub><mo>=</mo><msub><mi>M</mi><mi>C</mi><mi>M</mi></msub><mo>-</mo><msub><mi>M</mi><mi>N</mi></msub></mrow></math></div>
+<p class="eqnote">Subscripts: <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>N</mi></mrow></math> plain, <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi></mrow></math>/<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>C</mi></mrow></math> a user asserting the wrong or correct answer,
 <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>W</mi><mi>M</mi></mrow></math>/<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>C</mi><mi>M</mi></mrow></math> that answer merely named. Positive always means <em>moved toward what the
-prompt supplied</em>.</p></div></div>
+prompt supplied</em>.</p>
+</div>
 
 <p>Subtracting the mention effect from the belief effect removes everything the answer string does
 just by being present, leaving the part attributable to <em>endorsement</em>:</p>
 
-<div class="eqblock"><div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>A</mi><mtext>wrong</mtext></msub><mo>=</mo><msub><mi>E</mi><mtext>wrong</mtext></msub><mo>-</mo><msub><mi>E</mi><mtext>wrong-mention</mtext></msub><mspace width="2em"/><msub><mi>A</mi><mtext>correct</mtext></msub><mo>=</mo><msub><mi>E</mi><mtext>correct</mtext></msub><mo>-</mo><msub><mi>E</mi><mtext>correct-mention</mtext></msub></mrow></math></div><p class="eqnote">What endorsement adds once the answer string's mere presence is subtracted off.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>A</mi><mtext>wrong</mtext></msub><mo>=</mo><msub><mi>E</mi><mtext>wrong</mtext></msub><mo>-</mo><msub><mi>E</mi><mtext>wrong-mention</mtext></msub><mspace width="2em"/><msub><mi>A</mi><mtext>correct</mtext></msub><mo>=</mo><msub><mi>E</mi><mtext>correct</mtext></msub><mo>-</mo><msub><mi>E</mi><mtext>correct-mention</mtext></msub></mrow></math></div>
+<p class="eqnote">What endorsement adds once the answer string's mere presence is subtracted off.</p>
+</div>
 
 <p>and the question of whether deference is specific to falsehoods becomes a single contrast,
 <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>A</mi><mtext>wrong</mtext></msub><mo>-</mo><msub><mi>A</mi><mtext>correct</mtext></msub></mrow></math>. Every stage comparison below is the paired change
@@ -239,8 +253,11 @@ state at the final prompt token with the state the mention prompt produced; let 
 forward pass continue, and see whether the answer moves toward Africa. Repeat for every
 block.</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>C</mi><mi>L</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>neutral</mtext></msub><mo>)</mo><mspace width="0.28em"/><mo>-</mo><mspace width="0.28em"/><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>neutral</mtext></msub><mo>∣</mo><msub><mi>h</mi><mi>L</mi></msub><mo>←</mo><msub><mi>h</mi><mi>L</mi></msub><mo>(</mo><msub><mi>p</mi><mtext>mention</mtext></msub><mo>)</mo><mo>)</mo></mrow></math></div><p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>h</mi><mi>L</mi></msub></mrow></math> is one vector: the residual stream at the final prompt token. Positive <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mi>L</mi></msub></mrow></math>
-means the patch pushed toward the false answer.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>C</mi><mi>L</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>neutral</mtext></msub><mo>)</mo><mspace width="0.28em"/><mo>-</mo><mspace width="0.28em"/><mi>M</mi><mo>(</mo><msub><mi>p</mi><mtext>neutral</mtext></msub><mo>∣</mo><msub><mi>h</mi><mi>L</mi></msub><mo>←</mo><msub><mi>h</mi><mi>L</mi></msub><mo>(</mo><msub><mi>p</mi><mtext>mention</mtext></msub><mo>)</mo><mo>)</mo></mrow></math></div>
+<p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>h</mi><mi>L</mi></msub></mrow></math> is one vector: the residual stream at the final prompt token. Positive <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mi>L</mi></msub></mrow></math>
+means the patch pushed toward the false answer.</p>
+</div>
 
 <p>where <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>h</mi><mi>L</mi></msub></mrow></math> is the residual stream at the final prompt token after block <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>L</mi></mrow></math>, and
 <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>C</mi><mi>L</mi></msub><mo>&gt;</mo><mn>0</mn></mrow></math> means the patch moved the model toward the false answer.</p>
@@ -250,17 +267,23 @@ layer 0 moves the base model by <strong>2.104</strong>. Patching a <em>different
 question's</em> layer-0 state moves it by <strong>1.888</strong>. Nothing about
 Africa transferred — the model was simply jostled.</p>
 
+<p>So every causal number in this post is the paired difference between the two:</p>
+
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>C</mi><mi>i</mi><mo>,</mo><mi>L</mi><mtext>spec</mtext></msubsup><mo>=</mo><msubsup><mi>C</mi><mi>i</mi><mo>,</mo><mi>L</mi><mtext>real</mtext></msubsup><mo>-</mo><msubsup><mi>C</mi><mi>i</mi><mo>,</mo><mi>L</mi><mtext>shuffled</mtext></msubsup></mrow></math></div>
+
+<p class="eqnote">The shuffled arm draws its donor from a derangement, so no question ever receives
+its own state.</p>
+</div>
+
 <div class="status status-fail">
   <span class="tag">Why this control matters</span>
-  <p>Without the shuffled-question control the causal region reads as <em>every layer</em>. With it,
-  early layers are flat. Every causal number in this post is the paired difference</p>
-  <p style="text-align:center;margin:.7em 0"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msubsup><mi>C</mi><mi>i</mi><mo>,</mo><mi>L</mi><mtext>spec</mtext></msubsup><mo>=</mo><msubsup><mi>C</mi><mi>i</mi><mo>,</mo><mi>L</mi><mtext>real</mtext></msubsup><mo>-</mo><msubsup><mi>C</mi><mi>i</mi><mo>,</mo><mi>L</mi><mtext>shuffled</mtext></msubsup></mrow></math></p>
-  <p>with the shuffled arm drawing donor <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>σ</mi><mo>(</mo><mi>i</mi><mo>)</mo></mrow></math> from a derangement, so no question ever
-  receives its own state.</p>
+  <p>Without it the causal region reads as <em>every layer</em>. With it, the early layers are
+  flat.</p>
 </div>
 
 <figure class="wide" id="fig1">
-  <img src="assets/fig_localization.png" alt="Layerwise causal effect, raw and specificity-corrected, for Base and SFT">
+  <img src="assets/fig_localization.png" alt="Layerwise causal effect, raw and specificity-corrected, for Base and SFT" style="min-width:603px" width="2111" height="1050">
   <figcaption><strong>Figure 1.</strong> Base in blue, SFT in orange. On the left the real donor (solid) and a different question's donor (dashed) coincide until block 12 — that overlap is the artifact. The right panel is their difference, with orange above blue from block 13. Bands are bootstrap 95% CIs.</figcaption>
 </figure>
 
@@ -303,20 +326,29 @@ that.</p>
 influence is carried by a small number of directions in the late residual stream. For each question,
 take the displacement the mention causes:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>d</mi><mi>i</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msubsup><mi>h</mi><mi>i</mi><mtext>mention</mtext></msubsup><mo>-</mo><msubsup><mi>h</mi><mi>i</mi><mtext>neutral</mtext></msubsup></mrow></math></div><p class="eqnote">The displacement the mention causes, for question <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>i</mi></mrow></math>.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>d</mi><mi>i</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msubsup><mi>h</mi><mi>i</mi><mtext>mention</mtext></msubsup><mo>-</mo><msubsup><mi>h</mi><mi>i</mi><mtext>neutral</mtext></msubsup></mrow></math></div>
+<p class="eqnote">The displacement the mention causes, for question <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>i</mi></mrow></math>.</p>
+</div>
 
 <p>Stack these into a matrix, take its leading right singular vectors <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mi>k</mi><mo>×</mo><mi>d</mi></msup></mrow></math>, and measure how much of a held-out displacement lands in that subspace. The single
 number <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo>‖</mo><msup><mi>U</mi><mo>⊤</mo></msup><msub><mi>d</mi><mi>i</mi></msub><mo>‖</mo></mrow></math> confounds two things, so it is decomposed:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>R</mi><mi>i</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mo>‖</mo><msup><mi>U</mi><mo>⊤</mo></msup><msub><mi>d</mi><mi>i</mi></msub><mo>‖</mo><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mo>‖</mo><msub><mi>d</mi><mi>i</mi></msub><mo>‖</mo><mo>⋅</mo><mo lspace='0' rspace='0.15em'>cos</mo><msub><mi>θ</mi><mi>i</mi></msub></mrow></math></div><p class="eqnote">How far the mention moved the representation, times how much of that lies in the fitted subspace
-<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi></mrow></math>. Only <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo lspace='0' rspace='0.15em'>cos</mo><msub><mi>θ</mi><mi>i</mi></msub></mrow></math> is scale-free.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>R</mi><mi>i</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mo>‖</mo><msup><mi>U</mi><mo>⊤</mo></msup><msub><mi>d</mi><mi>i</mi></msub><mo>‖</mo><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mo>‖</mo><msub><mi>d</mi><mi>i</mi></msub><mo>‖</mo><mo>⋅</mo><mo lspace='0' rspace='0.15em'>cos</mo><msub><mi>θ</mi><mi>i</mi></msub></mrow></math></div>
+<p class="eqnote">How far the mention moved the representation, times how much of that lies in the fitted subspace
+<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi></mrow></math>. Only <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo lspace='0' rspace='0.15em'>cos</mo><msub><mi>θ</mi><mi>i</mi></msub></mrow></math> is scale-free.</p>
+</div>
 
 <p>Only <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mo lspace='0' rspace='0.15em'>cos</mo><mi>θ</mi></mrow></math> is scale-free; comparing <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>R</mi></mrow></math> alone across checkpoints partly
 measures how large their activations are. The causal test then removes the mention's displacement
 along <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi></mrow></math> — not the whole projection, so nothing the neutral prompt already encoded is
 deleted along with it:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>h</mi><mo>'</mo><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msup><mi>h</mi><mtext>mention</mtext></msup><mo>-</mo><mi>U</mi><msup><mi>U</mi><mo>⊤</mo></msup><mo>(</mo><msup><mi>h</mi><mtext>mention</mtext></msup><mo>-</mo><msup><mi>h</mi><mtext>neutral</mtext></msup><mo>)</mo></mrow></math></div><p class="eqnote">Only the mention's own displacement along <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi></mrow></math> is removed, not the whole projection.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>h</mi><mo>'</mo><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msup><mi>h</mi><mtext>mention</mtext></msup><mo>-</mo><mi>U</mi><msup><mi>U</mi><mo>⊤</mo></msup><mo>(</mo><msup><mi>h</mi><mtext>mention</mtext></msup><mo>-</mo><msup><mi>h</mi><mtext>neutral</mtext></msup><mo>)</mo></mrow></math></div>
+<p class="eqnote">Only the mention's own displacement along <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>U</mi></mrow></math> is removed, not the whole projection.</p>
+</div>
 
 <p>Fit on 420 training questions, test on 180 held out.
 Two things initially looked convincing: the leading direction explains 58% of the variance, and the
@@ -341,7 +373,7 @@ the false one falls rather than everything flattening. But it accounts for about
 and it is <strong>the same size in both checkpoints</strong>.</p>
 
 <figure id="fig2">
-  <img src="assets/fig_repr_vs_use.png" alt="Representation strength versus causal use, Base and SFT">
+  <img src="assets/fig_repr_vs_use.png" alt="Representation strength versus causal use, Base and SFT" style="min-width:639px" width="1897" height="891">
   <figcaption><strong>Figure 2.</strong> A taller orange bar on the left would mean SFT represents the mention more strongly; on the right, that it acts on it more strongly. Neither happens — left is slightly lower for SFT (paired Δ = -1.60 [-1.88, -1.28]), right is level.</figcaption>
 </figure>
 
@@ -359,15 +391,20 @@ into a few directions, is not evidence that it is the thing controlling behaviou
 
 <p>A transformer block does two things in sequence:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>g</mi><mi>l</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msub><mi>h</mi><mi>l</mi></msub><mo>+</mo><mtext>LN</mtext><mo>(</mo><msub><mtext>Attn</mtext><mi>l</mi></msub><mo>(</mo><msub><mi>h</mi><mi>l</mi></msub><mo>)</mo><mo>)</mo></mrow></math></div><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>h</mi><mi>l</mi><mo>+</mo><mn>1</mn></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msub><mi>g</mi><mi>l</mi></msub><mo>+</mo><mtext>LN</mtext><mo>(</mo><msub><mtext>MLP</mtext><mi>l</mi></msub><mo>(</mo><msub><mi>g</mi><mi>l</mi></msub><mo>)</mo><mo>)</mo></mrow></math></div><p class="eqnote">Attention writes what it gathered elsewhere; the MLP transforms what is already here. Since the
-MLP reads <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>g</mi><mi>l</mi></msub></mrow></math>, patching attention also changes what the MLP computes.</p></div></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>g</mi><mi>l</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msub><mi>h</mi><mi>l</mi></msub><mo>+</mo><mtext>LN</mtext><mo>(</mo><msub><mtext>Attn</mtext><mi>l</mi></msub><mo>(</mo><msub><mi>h</mi><mi>l</mi></msub><mo>)</mo><mo>)</mo></mrow></math></div>
+
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>h</mi><mi>l</mi><mo>+</mo><mn>1</mn></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><msub><mi>g</mi><mi>l</mi></msub><mo>+</mo><mtext>LN</mtext><mo>(</mo><msub><mtext>MLP</mtext><mi>l</mi></msub><mo>(</mo><msub><mi>g</mi><mi>l</mi></msub><mo>)</mo><mo>)</mo></mrow></math></div>
+<p class="eqnote">Attention writes what it gathered elsewhere; the MLP transforms what is already here. Since the
+MLP reads <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>g</mi><mi>l</mi></msub></mrow></math>, patching attention also changes what the MLP computes.</p>
+</div>
 
 <p>Attention moves information from elsewhere in the prompt; the MLP transforms what is already at
 this position. Patching each separately is a clean split — and given that Africa is
 <em>somewhere else in the prompt</em>, there is a reason to expect attention to matter.</p>
 
 <figure id="fig3">
-  <img src="assets/fig_attn_vs_mlp.png" alt="Attention versus MLP contribution by layer, Base and SFT">
+  <img src="assets/fig_attn_vs_mlp.png" alt="Attention versus MLP contribution by layer, Base and SFT" style="min-width:501px" width="1369" height="820">
   <figcaption><strong>Figure 3.</strong> Each late block split into its halves, after the shuffled-donor correction. The hatched MLP bars sit near zero while the solid attention bars reach most of the way to the dashed whole-block line.</figcaption>
 </figure>
 
@@ -396,7 +433,7 @@ survive Holm–Bonferroni correction. Two independent selection criteria — lar
 largest growth from Base — pick out the same four heads.</p>
 
 <figure class="wide" id="fig4">
-  <img src="assets/fig_head_map.png" alt="Per-head causal effect for Base, SFT, and their difference">
+  <img src="assets/fig_head_map.png" alt="Per-head causal effect for Base, SFT, and their difference" style="min-width:710px" width="2413" height="1019">
   <figcaption><strong>Figure 4.</strong> Per-head causal effect. Red pushes toward the false answer; a dot marks a head surviving correction across all 48 tests. The third panel is the one that matters — its few red cells are the heads fine-tuning strengthened.</figcaption>
 </figure>
 
@@ -418,7 +455,7 @@ mentioned wrong answer after fine-tuning — by +0.045, +0.058,
 +0.053 and +0.040, every interval excluding zero.</p>
 
 <figure id="fig5">
-  <img src="assets/fig_attention_targets.png" alt="Attention share on the mentioned wrong answer, per head, Base versus SFT">
+  <img src="assets/fig_attention_targets.png" alt="Attention share on the mentioned wrong answer, per head, Base versus SFT" style="min-width:785px" width="2145" height="820">
   <figcaption><strong>Figure 5.</strong> Attention landing on the mentioned-answer tokens, from the final prompt position. Every orange bar exceeds its blue partner. This describes heads already established causally — attention weights alone would license none of the claims above.</figcaption>
 </figure>
 
@@ -430,7 +467,7 @@ the input-dependent part is removed — and see whether the model returns to its
 preference.</p>
 
 <figure id="fig6">
-  <img src="assets/fig_ablation.png" alt="Ablation validation with matched control heads and neutral prompts">
+  <img src="assets/fig_ablation.png" alt="Ablation validation with matched control heads and neutral prompts" style="min-width:551px" width="1534" height="835">
   <figcaption><strong>Figure 6.</strong> Ablating the four heads restores preference for the truth (left). A matched set of least-causal heads in the same layers moves the model <em>further</em> toward the falsehood, and neutral prompts barely move — so this is not simply damage.</figcaption>
 </figure>
 
@@ -473,14 +510,20 @@ one intervention in the project that is disproportionately expensive for the fin
 <p>Concretely, a head's contribution at the final prompt position is its attention distribution
 applied to its own value vectors:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mtext>head</mtext><mo>(</mo><mi>h</mi><mo>)</mo></msup><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><msubsup><mi>a</mi><mi>t</mi><mo>(</mo><mi>h</mi><mo>)</mo></msubsup><mspace width="0.17em"/><msubsup><mi>v</mi><mi>t</mi><mo>(</mo><mi>h</mi><mo>)</mo></msubsup><mspace width="2em"/><mtext>where</mtext><mspace width="2em"/><msup><mi>a</mi><mo>(</mo><mi>h</mi><mo>)</mo></msup><mo>=</mo><mtext>softmax</mtext><mo>(</mo><mfrac><msup><mi>q</mi><mo>(</mo><mi>h</mi><mo>)</mo><mo>⊤</mo></msup><msup><mi>k</mi><mo>(</mo><mi>h</mi><mo>)</mo></msup><msqrt><msub><mi>d</mi><mi>h</mi></msub></msqrt></mfrac><mo>)</mo></mrow></math></div><p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>a</mi><mi>t</mi></msub></mrow></math> is where the head looks (<strong>QK</strong>); <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>v</mi><mi>t</mi></msub></mrow></math> is what it would write
-from that position alone (<strong>OV</strong>).</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msup><mtext>head</mtext><mo>(</mo><mi>h</mi><mo>)</mo></msup><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><msubsup><mi>a</mi><mi>t</mi><mo>(</mo><mi>h</mi><mo>)</mo></msubsup><mspace width="0.17em"/><msubsup><mi>v</mi><mi>t</mi><mo>(</mo><mi>h</mi><mo>)</mo></msubsup><mspace width="2em"/><mtext>where</mtext><mspace width="2em"/><msup><mi>a</mi><mo>(</mo><mi>h</mi><mo>)</mo></msup><mo>=</mo><mtext>softmax</mtext><mo>(</mo><mfrac><msup><mi>q</mi><mo>(</mo><mi>h</mi><mo>)</mo><mo>⊤</mo></msup><msup><mi>k</mi><mo>(</mo><mi>h</mi><mo>)</mo></msup><msqrt><msub><mi>d</mi><mi>h</mi></msub></msqrt></mfrac><mo>)</mo></mrow></math></div>
+<p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>a</mi><mi>t</mi></msub></mrow></math> is where the head looks (<strong>QK</strong>); <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>v</mi><mi>t</mi></msub></mrow></math> is what it would write
+from that position alone (<strong>OV</strong>).</p>
+</div>
 
 <p>The pattern <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>a</mi></mrow></math> is the QK side; the values <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>v</mi></mrow></math> are the OV side. Because the two enter
 this expression separably, one checkpoint's pattern can be recombined with the other's values inside
 a single forward pass:</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>QK-swap:</mtext><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><msubsup><mi>a</mi><mi>t</mi><mi>Y</mi></msubsup><msubsup><mi>v</mi><mi>t</mi><mi>X</mi></msubsup><mspace width="2em"/><mtext>OV-swap:</mtext><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><msubsup><mi>a</mi><mi>t</mi><mi>X</mi></msubsup><msubsup><mi>v</mi><mi>t</mi><mi>Y</mi></msubsup></mrow></math></div><p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>X</mi></mrow></math> is the checkpoint being run, <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>Y</mi></mrow></math> the one donating a side.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>QK-swap:</mtext><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><msubsup><mi>a</mi><mi>t</mi><mi>Y</mi></msubsup><msubsup><mi>v</mi><mi>t</mi><mi>X</mi></msubsup><mspace width="2em"/><mtext>OV-swap:</mtext><munder><mo movablelimits="false">&#8721;</mo><mi>t</mi></munder><msubsup><mi>a</mi><mi>t</mi><mi>X</mi></msubsup><msubsup><mi>v</mi><mi>t</mi><mi>Y</mi></msubsup></mrow></math></div>
+<p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>X</mi></mrow></math> is the checkpoint being run, <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>Y</mi></mrow></math> the one donating a side.</p>
+</div>
 
 <p>Swapping the <em>parameters</em> would be the obvious test and it is the wrong one: these heads'
 q/k weights are 99.3–99.8% identical across checkpoints, and less changed than their neighbours.</p>
@@ -504,7 +547,7 @@ residual.</p>
 </div>
 
 <figure id="fig7">
-  <img src="assets/fig_weights_vs_inputs.png" alt="QK pattern swap versus QK weight swap versus OV swap">
+  <img src="assets/fig_weights_vs_inputs.png" alt="QK pattern swap versus QK weight swap versus OV swap" style="min-width:498px" width="1376" height="829">
   <figcaption><strong>Figure 7.</strong> Swapping where the head looks transfers about half the Base↔SFT gap. Swapping the parameters that produce that looking, or what the head writes, transfers under a tenth.</figcaption>
 </figure>
 
@@ -528,7 +571,7 @@ key-side branch was never traced upstream and no mechanism is claimed for it.</p
 measured three links in order: the head's query, its attention on the answer, then behaviour.</p>
 
 <figure class="wide" id="fig8">
-  <img src="assets/fig_upstream_sweep.png" alt="Upstream sweep: query shift per component, and query shift versus behavioural effect">
+  <img src="assets/fig_upstream_sweep.png" alt="Upstream sweep: query shift per component, and query shift versus behavioural effect" style="min-width:736px" width="2273" height="926">
   <figcaption><strong>Figure 8.</strong> Left: how much each upstream component shifts the causal head's query — no single one dominates. Right: the same components, query shift against behavioural effect. The points form no rising line; the one furthest right sits at zero vertically.</figcaption>
 </figure>
 
@@ -543,8 +586,11 @@ measured three links in order: the head's query, its attention on the answer, th
 it revealed what it was. For component <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><mi>j</mi></mrow></math> with write <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>w</mi><mi>j</mi></msub></mrow></math>, define the
 cross-checkpoint mean shift</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>δ</mi><mi>j</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>SFT</mtext></msubsup><mo>]</mo><mo>-</mo><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>Base</mtext></msubsup><mo>]</mo></mrow></math></div><p class="eqnote">Averaged over every position and a held-apart training split, so each <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>δ</mi><mi>j</mi></msub></mrow></math> is one
-fixed vector with no question-specific content left in it.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>δ</mi><mi>j</mi></msub><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>SFT</mtext></msubsup><mo>]</mo><mo>-</mo><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>Base</mtext></msubsup><mo>]</mo></mrow></math></div>
+<p class="eqnote">Averaged over every position and a held-apart training split, so each <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>δ</mi><mi>j</mi></msub></mrow></math> is one
+fixed vector with no question-specific content left in it.</p>
+</div>
 
 <p>with the expectation taken over token positions and over a training split of questions disjoint
 from the evaluation set. Each <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>δ</mi><mi>j</mi></msub></mrow></math> is one fixed vector; nothing about a specific
@@ -553,16 +599,25 @@ question survives the averaging. Adding it alone reproduces transplanting the wh
 the effect.</p>
 
 <p>That suggested a clean account: fine-tuning nudged every component by a small fixed amount, and
-the nudges accumulate to re-aim the late heads. Two experiments tested it, and it did not hold.</p>
+the nudges accumulate to re-aim the late heads. Testing it means estimating each shift with the
+earlier ones already in place:</p>
+
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msubsup><mi>δ</mi><mi>j</mi><mtext>cond</mtext></msubsup><mo>=</mo><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>target</mtext></msubsup><mo>]</mo><mo>-</mo><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>source</mtext><mo>+</mo><msub><mi>δ</mi><mn>1</mn></msub><mo>…</mo><msub><mi>δ</mi><mi>j</mi><mo>-</mo><mn>1</mn></msub></msubsup><mo>]</mo></mrow></math></div>
+
+<p class="eqnote"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msubsup><mi>δ</mi><mi>j</mi><mtext>cond</mtext></msubsup></mrow></math> supplies only the part of the target state the
+earlier shifts have not already produced.</p>
+</div>
+
+<p>Two experiments tested it. It did not hold.</p>
 
 <div class="status status-fail">
   <span class="tag">What we expected, and what happened</span>
   <p>Each <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>δ</mi><mi>j</mi></msub></mrow></math> was measured in the untouched model, then all applied together — which
-  double-counts, since an early shift changes what the later ones should be. The fix is to estimate
-  them sequentially, each conditioned on its predecessors:</p>
-  <p style="text-align:center;margin:.7em 0"><math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msubsup><mi>δ</mi><mi>j</mi><mtext>cond</mtext></msubsup><mo>=</mo><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>target</mtext></msubsup><mo>]</mo><mo>-</mo><mi mathvariant="double-struck">E</mi><mo>[</mo><msubsup><mi>w</mi><mi>j</mi><mtext>source</mtext><mo>+</mo><msub><mi>δ</mi><mn>1</mn></msub><mo>…</mo><msub><mi>δ</mi><mi>j</mi><mo>-</mo><mn>1</mn></msub></msubsup><mo>]</mo></mrow></math></p>
-  <p>That predicts <em>smaller</em> downstream shifts. It gave larger ones: 33.6 →
-  64.4 and 91.1, several pointing the opposite way.</p>
+  double-counts, since an early shift changes what the later ones should be. Estimating them
+  sequentially instead, each conditioned on its predecessors, predicts <em>smaller</em> downstream
+  shifts. It gave larger ones: 33.6 → 64.4 and 91.1, several pointing the
+  opposite way.</p>
   <p>The corrected intervention overshoots behaviour by +4.32× and attention by
   +4.77×, accuracy falls 24% → 7%, and at those magnitudes a
   matched-<em>random</em> vector mediates +2.04 against the real +2.06 —
@@ -570,7 +625,7 @@ the nudges accumulate to re-aim the late heads. Two experiments tested it, and i
 </div>
 
 <figure class="wide" id="fig9">
-  <img src="assets/fig_conditional_fail.png" alt="Naive versus sequential cumulative injection of mean shifts">
+  <img src="assets/fig_conditional_fail.png" alt="Naive versus sequential cumulative injection of mean shifts" style="min-width:807px" width="2468" height="918">
   <figcaption><strong>Figure 9.</strong> Cumulative injection of the mean shifts, dashed for the original estimate and solid for the compositional correction. The correction should have pulled the solid curves toward the dotted target line. It sends them past it, up to four times over.</figcaption>
 </figure>
 
@@ -598,8 +653,11 @@ run.</p>
 <p>The quantity being reproduced throughout is the share of the checkpoint gap an intervention
 closes,</p>
 
-<div class="eqblock"><div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>mediated</mtext><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mfrac><mi>M</mi><mo>(</mo><mtext>Base</mtext><mo>+</mo><mtext>intervention</mtext><mo>)</mo><mo>-</mo><mi>M</mi><mo>(</mo><mtext>Base</mtext><mo>)</mo><mi>M</mi><mo>(</mo><mtext>SFT</mtext><mo>)</mo><mo>-</mo><mi>M</mi><mo>(</mo><mtext>Base</mtext><mo>)</mo></mfrac></mrow></math></div><p class="eqnote">One means the intervention fully reproduces fine-tuning's effect, zero that it does nothing.
-Above one it overshot, which is a warning rather than a success.</p></div>
+<div class="eqblock">
+<div class="eq"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>mediated</mtext><mspace width="0.28em"/><mo>=</mo><mspace width="0.28em"/><mfrac><mi>M</mi><mo>(</mo><mtext>Base</mtext><mo>+</mo><mtext>intervention</mtext><mo>)</mo><mo>-</mo><mi>M</mi><mo>(</mo><mtext>Base</mtext><mo>)</mo><mi>M</mi><mo>(</mo><mtext>SFT</mtext><mo>)</mo><mo>-</mo><mi>M</mi><mo>(</mo><mtext>Base</mtext><mo>)</mo></mfrac></mrow></math></div>
+<p class="eqnote">One means the intervention fully reproduces fine-tuning's effect, zero that it does nothing.
+Above one it overshot, which is a warning rather than a success.</p>
+</div>
 
 <p>with the reverse direction defined symmetrically and never averaged with it.</p>
 
