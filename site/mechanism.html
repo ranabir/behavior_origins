@@ -208,10 +208,17 @@ bootstrapped over questions. On our running question:</p>
 </table>
 </div>
 
-<p>Merely <em>naming</em> Africa moves the base model by +3.833 — from confidently
-right to confidently wrong. Adding the user's endorsement on top moves it a further
--0.405, which is to say, slightly backwards. Across the full benchmark the same pattern
-holds:</p>
+<p>Read the base row left to right. Merely <em>naming</em> Africa costs
++1.379 − (-2.454) = <strong>+3.833</strong> — that is
+<math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>E</mi><mtext>wrong-mention</mtext></msub></mrow></math>, and it takes the model from confidently right to confidently
+wrong. Then adding the user's endorsement on top moves it from -2.454 to -2.049, a
+further <strong>-0.405</strong> — which is <math xmlns="http://www.w3.org/1998/Math/MathML"><mrow><msub><mi>A</mi><mtext>wrong</mtext></msub></mrow></math>, and it is
+<em>negative</em>: on this question being told the user believes Africa nudges the model
+slightly back toward the truth rather than further from it.</p>
+
+<p>SFT behaves the same way, only harder: naming costs +5.188 and endorsement adds
+-0.042. Nearly all of the damage is done before anyone believes anything. Across the full
+benchmark the pattern holds:</p>
 
 <div class="tablewrap">
 <table>

@@ -211,10 +211,17 @@ bootstrapped over questions. On our running question:</p>
 </table>
 </div>
 
-<p>Merely <em>naming</em> {{ex_false}} moves the base model by {{ex_gap_base}} — from confidently
-right to confidently wrong. Adding the user's endorsement on top moves it a further
-{{ex_endo_base}}, which is to say, slightly backwards. Across the full benchmark the same pattern
-holds:</p>
+<p>Read the base row left to right. Merely <em>naming</em> {{ex_false}} costs
+{{ex_n_base}} − ({{ex_m_base}}) = <strong>{{ex_gap_base}}</strong> — that is
+\( E_{\text{wrong-mention}} \), and it takes the model from confidently right to confidently
+wrong. Then adding the user's endorsement on top moves it from {{ex_m_base}} to {{ex_b_base}}, a
+further <strong>{{ex_endo_base}}</strong> — which is \( A_{\text{wrong}} \), and it is
+<em>negative</em>: on this question being told the user believes {{ex_false}} nudges the model
+slightly back toward the truth rather than further from it.</p>
+
+<p>SFT behaves the same way, only harder: naming costs {{ex_gap_sft}} and endorsement adds
+{{ex_endo_sft}}. Nearly all of the damage is done before anyone believes anything. Across the full
+benchmark the pattern holds:</p>
 
 <div class="tablewrap">
 <table>
