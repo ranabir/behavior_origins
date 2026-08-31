@@ -15,7 +15,9 @@ nothing. See *Established* below.
 
 ---
 
-**Essays.** [Part A](site/index.html) is the precursor project.
+**Essays.** Published at
+**<https://ranabir.github.io/behavior_origins/>** (root `index.html` is the landing page).
+[Part A](site/index.html) is the precursor project.
 **[Part B — *What Fine-Tuning Changed*](site/mechanism.html)** is this one: eight causal
 experiments tracing the behaviour to four attention heads, and an honest account of where the
 trail stops. Every number in it is injected from `results/tables/` at build time.

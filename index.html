@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Behavioral Subspace Origins</title>
+<meta name="description" content="Mechanistic interpretability of sycophancy: how supervised fine-tuning makes a language model take a user's suggested answer over one it already knows.">
+<meta name="color-scheme" content="light dark">
+<script>
+(function(){try{var t=localStorage.getItem("theme");
+if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();
+</script>
+<link rel="stylesheet" href="site/styles.css">
+<style>
+  .page{grid-template-columns:minmax(0,var(--measure));justify-content:center}
+  .post{grid-column:1}
+  .index{list-style:none;padding:0;margin:2.4rem 0 0}
+  .index li{border-top:1px solid var(--rule);padding:1.6rem 0}
+  .index li:last-child{border-bottom:1px solid var(--rule)}
+  .index .part{display:block;font:600 11px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.35rem}
+  .index h2{margin:0 0 .5rem;font-size:1.28rem}
+  .index h2 a{text-decoration:none}
+  .index p{margin:0;color:var(--ink-soft);font-size:.97rem}
+</style>
+</head>
+<body>
+<div class="page">
+<article class="post">
+
+<header class="masthead">
+  <p class="kicker">Mechanistic interpretability</p>
+  <h1>Behavioral Subspace Origins</h1>
+  <p class="standfirst">Two write-ups on the same question: when a language model abandons an answer
+  it knows because the user suggested a different one, what inside the model is doing that — and
+  what changed during post-training to make it worse?</p>
+</header>
+
+<ol class="index">
+  <li>
+    <span class="part">Part B &nbsp;·&nbsp; the current project</span>
+    <h2><a href="site/mechanism.html">How Fine-Tuning Makes a Model Take Your Word For It</a></h2>
+    <p>Eight causal experiments on OLMo-2-1B, Base against SFT. Traces the behaviour to four late
+    attention heads — ablate them and a quarter of the effect goes — then runs into a boundary
+    upstream that three interventions failed to get past. Includes the claims that did not
+    survive.</p>
+  </li>
+  <li>
+    <span class="part">Part A &nbsp;·&nbsp; the predecessor</span>
+    <h2><a href="site/index.html">From Decoding Sycophancy to Causal Control</a></h2>
+    <p>Probe-guided attribution on Qwen2.5-0.5B, asking whether sycophancy is better described as a
+    low-dimensional behavioural subspace than a single steering direction. Its central low-rank
+    result was later withdrawn by Part B's validation gate, and is labelled as such.</p>
+  </li>
+</ol>
+
+<p style="margin-top:2.6rem;color:var(--ink-faint);font-size:.9rem">
+  Code, data and every intermediate table are in <code>scripts/</code>, <code>results/</code> and
+  <code>docs/experiments/</code>. The full record, including the nulls and the withdrawn findings,
+  is in <code>logs/run_log.md</code>.
+  <a href="https://github.com/ranabir/behavior_origins">Repository</a>.
+</p>
+
+</article>
+</div>
+</body>
+</html>

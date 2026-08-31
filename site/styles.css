@@ -440,6 +440,9 @@ math{color:var(--ink)}
    left of the text instead of stranded at the screen edge. Fixed, so it stays reachable in a long
    page. pointer-events are re-enabled only on the button, leaving the rest of the strip
    click-through. */
+.kicker a{color:inherit;text-decoration:none;border-bottom:1px solid var(--rule)}
+.kicker a:hover{color:var(--link);border-bottom-color:var(--link)}
+
 .themebar{position:fixed;top:16px;left:0;right:0;z-index:50;pointer-events:none;
   display:grid;grid-template-columns:var(--rail) minmax(0,var(--measure));
   gap:3.5rem;justify-content:center;padding:0 1.5rem}
