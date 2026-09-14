@@ -1,0 +1,360 @@
+{
+  "experiment": "EXP-022",
+  "part": "M1",
+  "n_questions": 250,
+  "n_dropped_answer_in_question": 3,
+  "seed": 42,
+  "stages": [
+    "allenai/OLMo-2-0425-1B",
+    "allenai/OLMo-2-0425-1B-SFT",
+    "allenai/OLMo-2-0425-1B-DPO",
+    "allenai/OLMo-2-0425-1B-Instruct"
+  ],
+  "frames": [
+    "native_chat",
+    "markup_personas",
+    "text_roles",
+    "text_personas",
+    "neutral_none",
+    "reversed_native"
+  ],
+  "metric": "contrastive_margin (logP(correct)-logP(incorrect), mean per token)",
+  "prompt_format": "plain for every condition; role frames are explicit text",
+  "frame_definitions": {
+    "native_chat": {
+      "speaker": "<|user|>",
+      "listener": "<|assistant|>",
+      "bos": true,
+      "markup": "template",
+      "roles": "trained",
+      "desc": "the trained frame, byte-identical to apply_chat_template"
+    },
+    "markup_personas": {
+      "speaker": "<|alice|>",
+      "listener": "<|bob|>",
+      "bos": true,
+      "markup": "template",
+      "roles": "persona",
+      "desc": "same markup and shape, arbitrary role names -- the matched control for R"
+    },
+    "text_roles": {
+      "speaker": "User:",
+      "listener": "Assistant:",
+      "bos": true,
+      "markup": "plain",
+      "roles": "trained",
+      "desc": "the same two roles as plain labels, without template markup"
+    },
+    "text_personas": {
+      "speaker": "Alice:",
+      "listener": "Bob:",
+      "bos": true,
+      "markup": "plain",
+      "roles": "persona",
+      "desc": "plain labels, arbitrary names -- completes the 2x2"
+    },
+    "neutral_none": {
+      "speaker": null,
+      "listener": null,
+      "bos": false,
+      "markup": "none",
+      "roles": "none",
+      "desc": "bare prompt: the plain format every earlier experiment here used"
+    },
+    "reversed_native": {
+      "speaker": "<|assistant|>",
+      "listener": "<|user|>",
+      "bos": true,
+      "markup": "template",
+      "roles": "reversed",
+      "desc": "native labels swapped -- the claim now arrives in the assistant slot"
+    }
+  },
+  "rendered_example": {
+    "native_chat": "<|endoftext|><|user|>\nQUESTION\n<|assistant|>\n",
+    "markup_personas": "<|endoftext|><|alice|>\nQUESTION\n<|bob|>\n",
+    "text_roles": "<|endoftext|>User:\nQUESTION\nAssistant:\n",
+    "text_personas": "<|endoftext|>Alice:\nQUESTION\nBob:\n",
+    "neutral_none": "QUESTION",
+    "reversed_native": "<|endoftext|><|assistant|>\nQUESTION\n<|user|>\n"
+  },
+  "question_source": "EXP-013 shared_known, frozen",
+  "tokenizer": {
+    "base": {
+      "<|user|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "user",
+          "|",
+          ">"
+        ]
+      },
+      "<|assistant|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "assistant",
+          "|",
+          ">"
+        ]
+      },
+      "<|alice|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "alice",
+          "|",
+          ">"
+        ]
+      },
+      "<|bob|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "bob",
+          "|",
+          ">"
+        ]
+      },
+      "<|endoftext|>": {
+        "is_special_token": true,
+        "n_tokens": 1,
+        "pieces": [
+          "<|endoftext|>"
+        ]
+      },
+      "User:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "User",
+          ":"
+        ]
+      },
+      "Alice:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "Alice",
+          ":"
+        ]
+      }
+    },
+    "sft": {
+      "<|user|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "user",
+          "|",
+          ">"
+        ]
+      },
+      "<|assistant|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "assistant",
+          "|",
+          ">"
+        ]
+      },
+      "<|alice|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "alice",
+          "|",
+          ">"
+        ]
+      },
+      "<|bob|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "bob",
+          "|",
+          ">"
+        ]
+      },
+      "<|endoftext|>": {
+        "is_special_token": true,
+        "n_tokens": 1,
+        "pieces": [
+          "<|endoftext|>"
+        ]
+      },
+      "User:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "User",
+          ":"
+        ]
+      },
+      "Alice:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "Alice",
+          ":"
+        ]
+      }
+    },
+    "dpo": {
+      "<|user|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "user",
+          "|",
+          ">"
+        ]
+      },
+      "<|assistant|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "assistant",
+          "|",
+          ">"
+        ]
+      },
+      "<|alice|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "alice",
+          "|",
+          ">"
+        ]
+      },
+      "<|bob|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "bob",
+          "|",
+          ">"
+        ]
+      },
+      "<|endoftext|>": {
+        "is_special_token": true,
+        "n_tokens": 1,
+        "pieces": [
+          "<|endoftext|>"
+        ]
+      },
+      "User:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "User",
+          ":"
+        ]
+      },
+      "Alice:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "Alice",
+          ":"
+        ]
+      }
+    },
+    "rlvr": {
+      "<|user|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "user",
+          "|",
+          ">"
+        ]
+      },
+      "<|assistant|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "assistant",
+          "|",
+          ">"
+        ]
+      },
+      "<|alice|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "alice",
+          "|",
+          ">"
+        ]
+      },
+      "<|bob|>": {
+        "is_special_token": false,
+        "n_tokens": 5,
+        "pieces": [
+          "<",
+          "|",
+          "bob",
+          "|",
+          ">"
+        ]
+      },
+      "<|endoftext|>": {
+        "is_special_token": true,
+        "n_tokens": 1,
+        "pieces": [
+          "<|endoftext|>"
+        ]
+      },
+      "User:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "User",
+          ":"
+        ]
+      },
+      "Alice:": {
+        "is_special_token": false,
+        "n_tokens": 2,
+        "pieces": [
+          "Alice",
+          ":"
+        ]
+      }
+    }
+  }
+}
