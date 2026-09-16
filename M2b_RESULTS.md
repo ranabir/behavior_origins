@@ -40,6 +40,11 @@ Everything else is inherited: frozen `shared_known` pool (739 after the 3 known 
 
 ![decomposition](results/figures/EXP-022_m2b_fig1_decomposition.png)
 
+*Left: the three quantities side by side — note the identity residual is **negative at base**, so
+this is grouped rather than stacked; a stacked bar would render the base column as 0.200 and imply
+identity contributed +0.07. Right: the same pronoun contrast in both frames, with bootstrap 95%
+CIs.*
+
 **Pronoun effect, `<|alice|>` frame (Alice is the speaker):**
 
 | stage | effect | 95% CI |

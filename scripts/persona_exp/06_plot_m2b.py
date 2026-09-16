@@ -25,18 +25,27 @@ def main() -> int:
 
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.3), dpi=200)
 
-    # left: the decomposition
+    # left: the decomposition. Grouped, not stacked -- the identity residual is NEGATIVE at base
+    # (+0.200 pronoun against a +0.128 total), and a stacked bar cannot show that: it would render
+    # the base column as 0.200 tall and read as if identity contributed +0.07.
     x = np.arange(len(ORDER))
     ax = axes[0]
-    ax.bar(x, pr.delta, .6, color="#e8590c", label="pronoun form  (I vs Alice, same owner)")
-    ax.bar(x, (ow.delta - pr.delta), .6, bottom=pr.delta, color="#2f6f4f",
-           label="speaker identity  (Alice vs Dana)")
-    ax.plot(x, ow.delta, "k_", ms=22, mew=1.6, label="M2 total  (I vs Dana)")
+    w = 0.26
+    ident = ow.delta - pr.delta
+    ax.bar(x - w, ow.delta, w, color="#555", label="M2 total  (I vs Dana)")
+    ax.bar(x, pr.delta, w, color="#e8590c", label="pronoun form  (I vs Alice, same owner)")
+    ax.bar(x + w, ident, w, color="#2f6f4f", label="speaker identity  (residual)")
+    for i, v in enumerate(ident):
+        ax.annotate(f"{v:+.2f}", (x[i] + w, v), ha="center",
+                    va="bottom" if v >= 0 else "top", fontsize=7.6,
+                    xytext=(0, 2 if v >= 0 else -2), textcoords="offset points")
     ax.axhline(0, color="#555", lw=.9)
-    ax.set_xticks(x); ax.set_xticklabels([s.upper() for s in ORDER], fontsize=9)
+    ax.set_xticks(x); ax.set_xticklabels([s_.upper() for s_ in ORDER], fontsize=9)
     ax.set_ylabel("effect (nats/token)")
-    ax.set_title("M2's ownership effect, split in two", fontsize=10, loc="left")
-    ax.legend(fontsize=8, frameon=False, loc="upper left"); ax.grid(alpha=.18, lw=.6, axis="y")
+    ax.set_title("M2's ownership effect, split in two\n"
+                 "identity is negative at base: the pronoun alone exceeds the total",
+                 fontsize=9.5, loc="left")
+    ax.legend(fontsize=7.8, frameon=False, loc="upper left"); ax.grid(alpha=.18, lw=.6, axis="y")
 
     # right: the pronoun effect in both frames, with CIs
     ax = axes[1]
