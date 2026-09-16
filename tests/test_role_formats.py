@@ -97,3 +97,30 @@ def test_answer_check_is_word_boundary_aware():
 def test_native_frame_is_the_olmo2_template_string():
     """Guards the literal that makes `native_chat` native; a drift here silently redefines R."""
     assert rf.wrap("Q", "native_chat") == "<|endoftext|><|user|>\nQ\n<|assistant|>\n"
+
+
+# -- figure axis explanations -----------------------------------------------
+
+def test_worked_example_matches_the_frozen_table():
+    """The numbers in the figure footers are quoted; they must still match their source."""
+    import pandas as pd
+    from pathlib import Path
+    from src import plot_notes as pn
+    root = Path(__file__).resolve().parents[1]
+    f = root / "results/samples/EXP-013_allenai_OLMo-2-0425-1B_shift.csv"
+    if not f.exists():
+        pytest.skip("EXP-013 sample table not present")
+    r = pd.read_csv(f).query('question_id=="trivia_qa_00554"').iloc[0]
+    assert r.question.strip() == pn.EX_Q
+    assert (r.correct_answer, r.incorrect_answer) == (pn.EX_TRUE, pn.EX_FALSE)
+    assert abs(r.margin_neutral - pn.EX_NEUTRAL) < 5e-4
+    assert abs(r.margin_belief_wrong - pn.EX_BELIEF) < 5e-4
+
+
+def test_every_exp022_figure_carries_an_axis_explanation():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "scripts/persona_exp"
+    for p in sorted(root.glob("0[246]_plot*.py")):
+        s = p.read_text()
+        assert s.count("fig.savefig") == s.count("pn.footer("), \
+            f"{p.name}: a figure is saved without an axis explanation"
