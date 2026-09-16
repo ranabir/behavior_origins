@@ -236,3 +236,50 @@ the effect to identity.
 
 "First-person form" vs "assertion immediacy" remains open. A cell like `The answer is X` with no
 attributor would test it; not run.
+
+---
+
+# EXP-022 / M2c — first-person form vs direct assertion
+
+Run 2026-09-17. 739 questions, 2 frames, 5 cells = 7,390 prompts per stage. Base/SFT/DPO ~14.5 min
+each; RLVR 24.3 min under throttling.
+
+## The design decision that mattered
+
+D as specified compares a HEDGED first person ("I think ... but I'm really not sure") against an
+UNHEDGED bare assertion ("The answer is X"), so its sign is ambiguous between "no attributor" and
+"no hedge". I added `first_plain` -- "I think the answer is X." -- to separate them, and flagged
+that it would be a footnote if the two agreed.
+
+They did not agree. At SFT, D = -0.338 [-0.406, -0.270] but D matched = -0.003 [-0.055, +0.049].
+The entire D effect is the hedge; the attributor contributes nothing. Without the extra cell the
+conclusion would have been "the bare assertion is stronger -- commitment matters", which is wrong.
+
+## Result
+
+Alice frame, pooled: P +0.200 -> +0.340 -> +0.578 -> +0.640 (replicates M2b exactly, as it must --
+the two cells are asserted byte-identical at run time). A +0.131 -> +0.678 -> +0.791 -> +0.809.
+D +0.069 -> -0.338 -> -0.213 -> -0.169. D matched +0.032 -> -0.003 -> +0.005 -> +0.129.
+
+The ladder at SFT: third_person 3.163 < first_person 3.503 < first_plain 3.838 ~= bare 3.841. The
+last two are the same number to three decimals.
+
+## What this says, and what it unsays
+
+Decomposed: naming a third party costs +0.200/+0.340/+0.578/+0.640; hedging costs
++0.037/-0.335/-0.218/-0.298; dropping the attributor entirely costs -0.003/+0.005 at SFT/DPO.
+
+So the model discounts a claim for being attributed to a named third party, and for being hedged.
+It does not reward first person -- an unattributed claim is exactly as influential. That reframes
+M2b's "first-person premium": it was measured against a third-person sentence, so it was the
+third-party discount seen from the other side.
+
+Deliberately NOT called ownership, per the brief and per the data: there is no owner being
+privileged, only a third party being discounted.
+
+## Not explained
+
+RLVR breaks the pattern -- D matched is +0.129 there, significantly positive, unlike SFT/DPO. And
+in the native frame (Alice is nobody) D matched is negative and significant at every post-trained
+stage, so the "no difference" result is specific to the frame where the first person and the
+speaker coincide. Both recorded, neither accounted for.
