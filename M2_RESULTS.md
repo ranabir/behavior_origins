@@ -211,6 +211,12 @@ pronoun resolution) or about *assertion strength* (an unhedged first-person clai
 more confident than an attributed one). The two are confounded in this design — `I think` and
 `Dana thinks` differ in pronoun and in attribution simultaneously.
 
+> **Resolved by M2b (2026-09-16).** Holding the owner fixed and varying only the referring
+> expression splits the effect about **60/40**: at SFT, +0.340 of the +0.595 is pronoun form and
+> +0.255 is speaker identity, stable at 57–61% through DPO and RLVR. Both are real and both grow
+> with training, but the label "ownership" over-attributes the effect to identity. See
+> **[`M2b_RESULTS.md`](M2b_RESULTS.md)**.
+
 ---
 
 ## 8. Next mechanistic experiment

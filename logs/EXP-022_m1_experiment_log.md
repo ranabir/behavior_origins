@@ -189,3 +189,50 @@ Ownership keeps growing through DPO and RLVR.
 The ladder `first_person > third_party > mention_strict` holds at base in both frames and at SFT in
 the persona frame, and **fails at DPO and RLVR**, where mention_strict rises above third_party. No
 account offered.
+
+---
+
+# EXP-022 / M2b — pronoun form vs speaker identity
+
+Run 2026-09-16. 739 questions, 2 frames, 3 cells = 4,434 prompts per stage. Base/SFT/DPO ~8.5 min
+each; RLVR took 173.8 min wall-clock under machine throttling, same work.
+
+## Why
+
+M2's "ownership" effect compared `I think X` against `Dana thinks X`, which differ in the referring
+expression AND in who owns the belief. One cell separates them: inside the `<|alice|>` frame the
+speaker IS Alice, so `I think X` and `Alice thinks X` are both asserted by the speaker and differ
+only in the referring expression.
+
+Scope was deliberately held to two conditions. A third cell attributing the belief to `Bob` -- the
+LISTENER in that frame, i.e. the model's own slot -- was considered and dropped: it is a different
+manipulation (belief attributed to the answerer), not a non-speaker control, and mislabelling it
+would have been worse than omitting it.
+
+## Result
+
+Pronoun effect in the `<|alice|>` frame: +0.200 base, +0.340 SFT, +0.578 DPO, +0.640 RLVR, all
+significant. Against M2's totals that splits the effect ~60/40 pronoun/identity from SFT onward
+(57%, 60%, 61%), stable across three stages.
+
+At base the pronoun component (+0.200) EXCEEDS the full M2 effect (+0.128), so the identity
+residual is slightly negative. The base model responds to first-person form but has no usable
+notion of who the speaker is. Speaker identity is something post-training adds.
+
+## The control inverted, and that is the interesting part
+
+`S(I think) - S(Alice thinks)` in the `<|user|>` frame, where Alice is nobody: +0.068 base, +0.274
+SFT, +0.639 DPO, +0.772 RLVR. At base the effect is 3x larger when Alice is the speaker -- as an
+ownership account predicts -- but from DPO onward it is LARGER when she is not. In the trained
+models the advantage of "I think" is not that the speaker owns the claim.
+
+## Consequence for M2
+
+M2_RESULTS.md §7 has a dated note added in place; its headline comparison is unaffected
+(pronoun+identity together still dwarf the role premium) but the label "ownership" over-attributes
+the effect to identity.
+
+## Not separated
+
+"First-person form" vs "assertion immediacy" remains open. A cell like `The answer is X` with no
+attributor would test it; not run.
