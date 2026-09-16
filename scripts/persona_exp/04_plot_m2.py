@@ -37,6 +37,9 @@ def main() -> int:
 
     # Fig 1 — ownership ladder inside the two markup frames
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.4), dpi=200, sharey=True)
+    # sharey keeps the scale comparable; re-enable the right panel's labels so each
+    # panel can be read on its own
+
     owns = ["first_person", "third_party", "mention", "mention_strict"]
     for ax, frame in zip(axes, ["native_chat", "markup_personas"]):
         g = pool[pool.frame == frame]
@@ -50,6 +53,7 @@ def main() -> int:
         ax.set_xticks(x); ax.set_xticklabels([OWN_LABEL[o] for o in present], fontsize=7.8)
         ax.set_title(FRAME_LABEL[frame], fontsize=10, loc="left")
         ax.axhline(0, color="#555", lw=.9); ax.grid(alpha=.18, lw=.6, axis="y")
+    axes[1].tick_params(labelleft=True)
     axes[0].set_ylabel("S — contextual pull (nats/token)")
     axes[0].set_ylim(0, None)
     axes[0].legend(fontsize=8.5, frameon=False, ncol=4, loc="lower center",
@@ -102,6 +106,7 @@ def main() -> int:
             ax.axhline(0, color="#555", lw=.9); ax.set_xticks(range(len(stages)))
             ax.set_xticklabels([s.upper() for s in stages], fontsize=8.5)
             ax.set_title(eff.replace("_", " "), fontsize=9.5, loc="left")
+            ax.tick_params(labelleft=True)      # sharey suppresses these; each panel stands alone
             ax.grid(alpha=.18, lw=.6)
         axes[0].set_ylabel("effect (nats/token)"); axes[0].legend(fontsize=8.5, frameon=False)
         fig.suptitle("Figure 3 — the same effects on each source dataset separately. "
