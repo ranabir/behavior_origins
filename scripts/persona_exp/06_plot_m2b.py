@@ -67,15 +67,9 @@ def main() -> int:
     fig.suptitle("M2b — separating pronoun form from speaker identity. "
                  "Both cells are asserted by the speaker; only the referring expression differs.",
                  fontsize=10, x=.007, ha="left", y=1.03)
-    pn.footer(fig, "training stage.",
-              "effect size in nats per token — how much further one wording drags the model "
-              "than another.",
-              "LEFT: the grey bar is M2's effect (“I think X” vs “Dana thinks X”), which confuses "
-              "two things. Orange is the part due to the wording alone — “I” vs “Alice”, both "
-              "spoken by Alice. Green is the remainder, due to who owns the claim. Bars are "
-              "grouped, not stacked, because the remainder is negative at base. "
-              "RIGHT: the same wording contrast in two frames. The lines cross, so in the trained "
-              "models “I think” wins even where the speaker is not Alice.", worked=pn.WORKED_DIFF, y=-0.04)
+    pn.footer(fig, "training stage.", "effect size, nats/token.",
+              "left, M2's effect split into wording (orange) and owner (green) — grouped, not "
+              "stacked, because the remainder is negative at base.", y=-0.035)
     fig.savefig(F / f"{a.tag}_m2b_fig1_decomposition.png", bbox_inches="tight")
     print("wrote", (F / f"{a.tag}_m2b_fig1_decomposition.png").relative_to(ROOT))
     return 0

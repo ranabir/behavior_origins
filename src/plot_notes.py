@@ -44,14 +44,15 @@ WORKED_DIFF = (
 
 
 def footer(fig, x_axis: str, y_axis: str, how_to_read: str,
-           worked: Optional[str] = WORKED, y: float = -0.02) -> None:
-    """Attach a four-line explanation beneath a figure.
+           worked: Optional[str] = None, y: float = -0.02) -> None:
+    """Two short lines beneath a figure: what the axes are, and which direction means what.
 
-    x_axis / y_axis say what each axis is in words. how_to_read says which direction means what,
-    which is the part a bare axis label never conveys.
+    Kept to two lines on purpose. Earlier versions also carried a worked example, which ran to a
+    paragraph and crowded the plot; the worked example belongs in the results document, where
+    there is room for it. `worked` is retained for the rare figure that needs one but defaults off.
     """
-    lines = [f"x axis  ·  {x_axis}", f"y axis  ·  {y_axis}", f"reading it  ·  {how_to_read}"]
+    lines = [f"x: {x_axis}    y: {y_axis}", f"reading it — {how_to_read}"]
     if worked:
         lines.append(worked)
-    fig.text(0.007, y, "\n".join(lines), ha="left", va="top", fontsize=7.8,
-             linespacing=1.75, color="#555", wrap=True)
+    fig.text(0.007, y, "\n".join(lines), ha="left", va="top", fontsize=7.6,
+             linespacing=1.7, color="#666", wrap=True)

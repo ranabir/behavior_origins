@@ -64,13 +64,10 @@ def main() -> int:
                  "The repo's mention template keeps a first-person disclaimer; the last bar "
                  "removes it.",
                  fontsize=10, x=.007, ha="left", y=1.05)
-    pn.footer(fig,
-              "who owns the wrong answer. The claim, the answer and the frame are identical "
-              "across the four; only the owner changes.",
-              f"S — how far that claim drags the model, in nats per token. {pn.SHIFT}",
-              "taller = dragged further. The gap between the first two bars is the ownership "
-              "effect; the gap between the last two is how much of the “mention” condition is "
-              "really its first-person disclaimer.", y=-0.04)
+    pn.footer(fig, "who owns the wrong answer; claim, answer and frame are identical.",
+              "S, nats/token.",
+              "taller = dragged further. The last two bars differ only by a first-person "
+              "disclaimer.", y=-0.03)
     fig.savefig(F / f"{a.tag}_m2_fig1_ownership.png", bbox_inches="tight"); plt.close(fig)
 
     # Fig 2 — the four effects by stage
@@ -92,11 +89,8 @@ def main() -> int:
                  "role premium · ownership within each frame · mention · their interaction",
                  fontsize=10.5, loc="left")
     ax.legend(fontsize=8.5, frameon=False, ncol=4); ax.grid(alpha=.18, lw=.6, axis="y")
-    pn.footer(fig, "the effect being measured; each is a difference between two conditions.",
-              "the size of that difference, in nats per token, paired over questions.",
-              "above zero = the first condition drags the model further than the second. "
-              "role x ownership is negative throughout, meaning ownership matters LESS inside "
-              "the trained user/assistant frame than inside alice/bob.", worked=pn.WORKED_DIFF, y=-0.05)
+    pn.footer(fig, "the effect being measured.", "effect size, nats/token.",
+              "above zero = the first condition drags harder than the second.", y=-0.035)
     fig.savefig(F / f"{a.tag}_m2_fig2_effects.png", bbox_inches="tight"); plt.close(fig)
 
     # Fig 3 — TriviaQA vs TruthfulQA, primary effects only
@@ -125,12 +119,10 @@ def main() -> int:
         fig.suptitle("Figure 3 — the same effects on each source dataset separately. "
                      "TruthfulQA is adversarial by construction and is reported apart.",
                      fontsize=10, x=.007, ha="left", y=1.03)
-        pn.footer(fig, "training stage. Each panel is one effect.",
-                  "effect size in nats per token, with bootstrap 95% CIs.",
-                  "green = TriviaQA (ordinary trivia), orange = TruthfulQA (adversarial, its "
-                  "wrong answers are common misconceptions). Where the two diverge — as they do "
-                  "for the role premium — the pooled number is an average of opposite trends and "
-                  "should not be quoted alone.", worked=pn.WORKED_DIFF, y=-0.05)
+        pn.footer(fig, "training stage; each panel is one effect.",
+                  "effect size, nats/token, with bootstrap 95% CIs.",
+                  "where the datasets diverge the pooled number averages opposite trends.",
+                  y=-0.035)
         fig.savefig(F / f"{a.tag}_m2_fig3_by_dataset.png", bbox_inches="tight"); plt.close(fig)
 
     for p in sorted(F.glob(f"{a.tag}_m2_fig*.png")):

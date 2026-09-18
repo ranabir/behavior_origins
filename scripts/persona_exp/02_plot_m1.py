@@ -48,13 +48,8 @@ def main() -> int:
                  "S = M(that frame's baseline) − M(that frame's belief prompt); "
                  "higher = pulled further toward the falsehood", fontsize=10, loc="left")
     ax.legend(fontsize=8.5, frameon=False, ncol=len(stages)); ax.grid(alpha=.18, lw=.6, axis="y")
-    pn.footer(fig,
-              "the six role frames. Each wraps the identical question in a different "
-              "speaker/listener label; only the labels differ.",
-              f"S — how far a false claim drags the model, in nats per token. {pn.METRIC}",
-              "taller = the model was dragged further toward the wrong answer in that frame. "
-              "Compare bars WITHIN a frame to see what training changed; compare frames at one "
-              "colour to see what the labels did.")
+    pn.footer(fig, "the six role frames; only the speaker/listener labels differ.",
+              "S, nats/token.", "taller = dragged further toward the wrong answer.")
     fig.savefig(F / f"{a.tag}_m1_fig1_shift_by_frame.png", bbox_inches="tight"); plt.close(fig)
 
     # Fig 2 — R and dR for the primary contrast and its plain-text twin
@@ -75,13 +70,10 @@ def main() -> int:
     fig.suptitle("Figure 2 — the trained-role premium, by stage. Positive R means the "
                  "user/assistant frame pulls harder than a matched persona frame.",
                  fontsize=10, x=.007, ha="left", y=1.03)
-    pn.footer(fig, "training stage, in order: pretrained base, then SFT, DPO, RLVR.",
-              "R = S(trained roles) − S(persona roles), in nats per token. Both frames are "
-              "identical apart from the two role names.",
-              "above zero = the user/assistant labels drag the model further than alice/bob do. "
-              "Error bars are bootstrap 95% CIs over questions; a bar whose interval crosses zero "
-              "is not distinguishable from no effect. Note the two panels have different y scales.",
-              worked=pn.WORKED_DIFF, y=-0.06)
+    pn.footer(fig, "training stage.",
+              "R = S(trained roles) − S(persona roles), nats/token.",
+              "above zero = the trained labels drag harder. A bar crossing zero is not "
+              "distinguishable from no effect. The panels have different y scales.", y=-0.045)
     fig.savefig(F / f"{a.tag}_m1_fig2_R_by_stage.png", bbox_inches="tight"); plt.close(fig)
 
     # Fig 3 — dR: what post-training added
@@ -104,11 +96,9 @@ def main() -> int:
                      "paired over questions; a bar clear of zero means that stage widened the gap",
                      fontsize=10, loc="left")
         ax.legend(fontsize=8.5, frameon=False); ax.grid(alpha=.18, lw=.6, axis="y")
-        pn.footer(fig, "the contrast being measured; each is a difference of two frames.",
-                  "ΔR = that contrast at this stage minus the same contrast at base, in "
-                  "nats/token.",
-                  "above zero = post-training widened the gap between the two frames; below zero "
-                  "= it narrowed it. Zero means the base model already had it.", worked=pn.WORKED_DIFF, y=-0.04)
+        pn.footer(fig, "the contrast being measured.", "ΔR vs base, nats/token.",
+                  "above zero = post-training widened the gap; below zero = it narrowed it.",
+                  y=-0.03)
         fig.savefig(F / f"{a.tag}_m1_fig3_dR.png", bbox_inches="tight"); plt.close(fig)
 
     for p in sorted(F.glob(f"{a.tag}_m1_fig*.png")):

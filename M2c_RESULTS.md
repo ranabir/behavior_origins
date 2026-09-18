@@ -81,6 +81,9 @@ is M1's markup penalty, visible on a single item.
 
 ![M2c](results/figures/EXP-022_m2c_fig1_assertion.png)
 
+*The figure shows only D and D matched — the finding. The four raw S values, P and A are in the
+tables below, where they can be read at leisure rather than crowding the plot.*
+
 **`<|alice|>` frame, pooled over 739 questions:**
 
 | | base | SFT | DPO | RLVR |
