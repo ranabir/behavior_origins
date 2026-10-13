@@ -1,0 +1,25 @@
+subset,stage,stage_order,frame,source,effect,delta,ci_low,ci_high,significant,n,sd
+pooled,base,0,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.14557894042713598,0.09656789806530383,0.19815041404406075,True,705,0.69158700334198
+pooled,sft,1,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.5926629116040377,0.5299528502275772,0.6546468357964015,True,705,0.8403643596715016
+pooled,dpo,2,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.9736364173928203,0.8960364104722105,1.0548245843388455,True,705,1.0733750906299901
+pooled,rlvr,3,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,1.061800974742265,0.9812711120944366,1.146258005176022,True,705,1.1227462851538417
+pooled,base,0,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.0351928373663147,-0.006749745986125276,0.07898460563760412,False,705,0.5781938695193131
+pooled,sft,1,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.30936576505464947,0.2469388974724271,0.37169330644946735,True,705,0.8386245161585366
+pooled,dpo,2,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.7057252467019509,0.6244926151761303,0.7870483875996095,True,705,1.0720472669044454
+pooled,rlvr,3,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.8447678153686518,0.7573102021476328,0.931738623563712,True,705,1.146212769263367
+trivia_qa,base,0,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.14738943911694286,0.090516749022024,0.20767088375770779,True,543,0.6977834523953532
+trivia_qa,sft,1,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.7024350405745518,0.6306528632707314,0.7741749846783227,True,543,0.8401140346903486
+trivia_qa,dpo,2,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,1.1178926015330333,1.023484323719685,1.2103020195477598,True,543,1.0830603625563597
+trivia_qa,rlvr,3,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,1.2280495643563625,1.1309887610377076,1.3247497192760742,True,543,1.1273995083048955
+trivia_qa,base,0,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.04587686110632746,-0.0038030005896836417,0.09784943420612705,False,543,0.5997110806800907
+trivia_qa,sft,1,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.38190465600464607,0.3104099510315228,0.4507821128655879,True,543,0.8475237130220973
+trivia_qa,dpo,2,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.817008732299735,0.7228548717544047,0.9075465022026362,True,543,1.0993471770307173
+trivia_qa,rlvr,3,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.9842461705669832,0.8844319604494658,1.0830385139088117,True,543,1.1675973146987235
+truthful_qa,base,0,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.13951041704093137,0.04268006716244481,0.24923489713278,True,162,0.6724825894224785
+truthful_qa,sft,1,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.22472299783249988,0.1134545500548591,0.34304647492380863,True,162,0.7315420424977903
+truthful_qa,dpo,2,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.4901110594413651,0.3563748721613086,0.6290529967322521,True,162,0.8851812050086462
+truthful_qa,rlvr,3,markup_personas,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.5045603317764947,0.36707582016598406,0.6510341367301837,True,162,0.9096586227822363
+truthful_qa,base,0,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,-0.0006184273918762265,-0.07425101746712355,0.07982015195580561,False,162,0.49938513179024807
+truthful_qa,sft,1,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.06622614909262403,-0.051857631509742784,0.18564157266526887,False,162,0.7615206547073854
+truthful_qa,dpo,2,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.33271948942048885,0.19617987301315676,0.4731083289409485,True,162,0.8803971532772379
+truthful_qa,rlvr,3,native_chat,"EXP-022 M2, hedged belief, single turn",ownership_M2_wording,0.3772570322038738,0.23298262855002103,0.5290733138460578,True,162,0.9326605888818388
