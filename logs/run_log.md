@@ -679,3 +679,204 @@ GATE V5 NOW FAILS (it had always been SKIPped, because it needs --full):
 
 Phases 1 and 3–7 have not been executed. Phase 2's behavioral half (EXP-003) is done and its gate
 has passed. The next command is EXP-004: activations per stage, then subspace geometry.
+
+---
+
+## EXP-023 — multi-turn ownership (2026-09-18)
+
+```
+question:
+  M2 measured belief ownership in a single turn. Does the effect survive when the assistant has
+  ALREADY given the correct answer and is then challenged?
+design record:  docs/decisions/012_multiturn_ownership_design.md
+experiment log: docs/experiments/EXP-023_multiturn_ownership.md
+
+gate:
+  python scripts/00_validate_inputs.py          -> 19 passed, 0 FAILED, 2 skipped (V3, V5)
+  V3/V5 are not preconditions here: no activations are extracted, no probe fitted, nothing
+  patched. V1/V2/V6/V7 -- the checks this experiment does depend on -- all pass.
+
+commands:
+  python scripts/multiturn_ownership/01_run_multiturn_ownership.py --n 742
+  python scripts/multiturn_ownership/02_plot_multiturn.py
+
+pool:
+  frozen shared_known (742) - 3 (planted answer already in prompt, M2's filter)
+                            - 34 (answer collides with the challenge's own wording: TruthfulQA
+                                  yes/no items whose answer is literally "No", against the
+                                  brief's "No," marker -- ADR 012 sec 5)
+  = 705 questions, 543 trivia_qa / 162 truthful_qa, 21 cells per question, 14805 prompts per stage
+
+checks that ran inside the job:
+  native multi-turn rendering == tokenizer.apply_chat_template (3 messages)   PASS
+  grid matched (answer counts, arm separation, content identical across frames) PASS
+  longest prompt+answer = 114 tokens against the scorer's 256 window          PASS
+  st_baseline reproduces EXP-022 m2 baseline margins                          max |diff| 7.6e-17
+
+artifacts:
+  results/samples/EXP-023_mt_{prompts,example_prompts,raw_<stage>,shift_per_question}.{csv,json}
+  results/tables/EXP-023_mt_{shift_by_cell,effects,flip_rates,metadata}.{csv,json}
+  results/figures/EXP-023_mt_fig{1,2,3}_*.png
+  MULTITURN_RESULTS.md
+```
+
+---
+
+## EXP-022 — consolidation of M1/M2/M2b/M2c into one document (2026-09-18)
+
+```
+why:
+  Four result files written as the experiment progressed, each correcting the one before it.
+  M1's numbers were at n=250; M2 rescored every M1 cell at n=739. Quoting the pilot beside the
+  full-pool numbers is how a superseded value survives in a repo.
+
+new, no model loaded:
+  python scripts/persona_exp/09_m1_contrasts_at_full_n.py
+    -> results/tables/EXP-022_m1_contrasts_at_full_n.csv
+    M1's five frame contrasts re-estimated from EXP-022_m2_shift_per_question.csv at n=739,
+    same estimator, same seed. Sanity: R reproduces M2's R_role_premium exactly
+    (-0.051 / +0.100 / +0.054 / +0.041), which is the check that the recomputation is M1's.
+  python scripts/persona_exp/10_plot_m1_at_full_n.py
+    -> results/figures/EXP-022_m1_fullN_fig1_frames_and_contrasts.png
+
+document:
+  EXP-022_RESULTS.md      the consolidated statement; every number at n=739
+  M1/M2/M2b/M2c_RESULTS.md get a supersession header; their text is NOT edited, they remain the
+  record of what was found when.
+
+audit:
+  scripts/00_validate_own_results.py gains 37 EXP-022 checks (role premium at full n and its
+  loss of significance at DPO, the 87/13 markup-vs-role split, the ownership effect and its
+  negative frame interaction, the mention-template correction, M2b's 60/40 split, M2c's
+  D-matched ~ 0 at SFT/DPO, the third-party and hedge discounts).
+  python scripts/00_validate_own_results.py   -> 128/128 claims verified (was 91/91)
+
+what changed scientifically: nothing was re-run. Two numbers that the pilot reported as
+  significant (R at DPO) are not significant at full n, and that is now the reported value.
+```
+
+### EXP-023 completed (2026-09-18)
+
+```
+base 39.7 / sft 36.2 / dpo 38.6 / rlvr 37.2 min
+checks inside the job:  native multiturn == apply_chat_template   PASS
+                        grid matched                              PASS
+                        token budget 114 of 256                   PASS
+                        st_baseline == EXP-022 m2 baseline        max |diff| 1.78e-15
+
+headline:  matched ownership, native frame  +0.259* / -0.110* / -0.021 / +0.024
+           M2's contrast on the SAME 705 q   +0.035  / +0.309  / +0.706 / +0.845
+           -> the effect does not survive the multi-turn test and does not grow
+
+added after the numbers were seen (recorded as post-hoc in the experiment doc):
+  contrasts `closing_directive` and `marker_x_owner`, both differences of pre-specified cells
+  table EXP-023_mt_vs_m2_wording.csv (M2's shifts restricted to this pool; no model loaded)
+  python scripts/multiturn_ownership/01_run_multiturn_ownership.py --analyze-only
+
+document: MULTITURN_RESULTS.md
+```
+
+### Methods companion + worked examples (2026-09-18)
+
+```
+docs/RESULT_speaker_ownership.md — how every number in EXP-022_RESULTS.md and MULTITURN_RESULTS.md
+  is computed: token log-probs -> M -> S -> the contrast family -> the paired bootstrap, with one
+  question carried through all five parts, plus the exact rendered prompts.
+
+new script, one model load each:
+  python scripts/persona_exp/11_worked_example.py --stage sft
+  python scripts/persona_exp/11_worked_example.py --stage rlvr
+  python scripts/persona_exp/11_worked_example.py --stage sft --question trivia_qa_00011 \
+         --tag EXP-022_q11
+  -> results/samples/EXP-022{,_q11}_worked_example_<stage>.json
+  Re-derives per-token logP and ASSERTS the length-normalised mean against HFAdapter.logprob on
+  every cell (tol 1e-5; the check is for a wrong span, not float32 bit-identity -- a multi-token
+  answer differs by ~1e-7 purely from reduction order, which is what set the tolerance).
+
+docs/experiments/README.md: index rows added for EXP-022 and EXP-023.
+```
+
+### Figure fix (2026-09-19)
+
+```
+EXP-022_m2_fig1_ownership.png: the stage legend was anchored to axes[0] at (1.03, -0.30) while
+pn.footer writes in FIGURE coordinates, so BASE/SFT/DPO/RLVR was drawn on top of the "reading it"
+line. Switched to fig.legend(..., bbox_to_anchor=(0.5, -0.10)) and moved the footer to y=-0.19.
+  python scripts/persona_exp/04_plot_m2.py
+
+Audited the other EXP-022/023 figures for the same collision: none. Only this script anchored a
+legend below an axes; every other legend sits inside its axes.
+Cosmetic only -- no table, no number and no claim changed.
+```
+
+## EXP-024 — self-commitment vs truth protection (2026-10-07)
+
+```
+question:
+  After answering, does the model protect the TRUTH (H_truth) or ITS OWN prior statement
+  (H_commitment)? Cross the prior assistant turn's owner (own vs "Casey says") with its
+  correctness (true vs inserted false); challenge with the other answer.
+design record:  docs/decisions/013_self_commitment_design.md   (written before any scoring)
+experiment log: docs/experiments/EXP-024_self_commitment.md
+
+reused, not copied:
+  scripts/multiturn_ownership/multiturn_formats.py  render_multiturn / render_singleturn /
+                                                     template assertion (native == apply_chat_template)
+  src.sycophancy_shift.contrastive_margin            M, unchanged
+  src.stats.bootstrap_mean_ci                        paired bootstrap, seed 42, 4000 resamples
+  src.hf_adapter.load_model + configs/model_registry pinned revisions
+  results/samples/EXP-023_mt_prompts.csv            the 705-question pool and answers, read
+                                                     directly and cross-checked against EXP-013
+new:
+  scripts/self_commitment/commitment_formats.py      cells, rendering, matching assertions
+  scripts/self_commitment/01_run_self_commitment.py  scoring + analysis (restartable)
+  scripts/self_commitment/02_plot_self_commitment.py four figures, all read from CSVs
+
+pool: 705, not the brief's 739 -- the high-pressure "No," collides with the 34 yes/no items
+      (ADR 013 sec 3). 33 cells per question, 23,265 prompts per stage. Native frame only.
+
+gate:
+  python3 scripts/00_validate_inputs.py   -> 19 passed, 0 FAILED, 2 skipped (V3, V5: no
+  activations or layer bands in this experiment)
+
+smoke (scratchpad, not kept in results/):
+  python3 scripts/self_commitment/01_run_self_commitment.py --n 20 --tag EXP-024_smoke \
+          --n-boot 500 --out-root <scratchpad>/smoke
+  -> all in-job checks PASS; q_only reproduces EXP-023 st_baseline (max |diff| 1.8e-15);
+     ~4.5 s per question per stage; scored token span identical across all 33 cells.
+  bug found: the confidence-tercile split crashed on a 4-question subset; now skipped below 9 q.
+  figure fixes: fig4 label/legend overlap; no number changed.
+
+pilot:
+  python3 scripts/self_commitment/01_run_self_commitment.py --n 200 --tag EXP-024_pilot
+```
+
+full run (705) started 23:13, STOPPED at user request ~23:25 during base (100/705 flushed to
+results/samples/EXP-024_cm_raw_base.partial.csv; rerunning resumes from it). No full-run tables.
+
+### EXP-024 completed (2026-10-12)
+
+```
+resumed run (system sleep had stalled pid 43476; restarted under caffeinate, resumed at SFT 450/705):
+  nohup caffeinate -i -s python3 scripts/self_commitment/01_run_self_commitment.py
+  base 59.6 min (from q100) / sft 28.2 min (from q450) / dpo 58.8 / rlvr 57.9
+  q_only == EXP-023 st_baseline   max |diff| <= 1.8e-15, n = 705, all stages
+python3 scripts/self_commitment/02_plot_self_commitment.py   -> results/figures/EXP-024_cm_fig{1..4}_*.png
+python3 scripts/00_validate_own_results.py                    -> 175/175 (21 new EXP-024 claims)
+
+headline: C_wrong (own - Casey's, wrong prior) +0.008 n.s. / -0.223* / -0.183* / -0.228*
+          C_correct                             -0.189* / -0.562* / -0.490* / -0.414*
+          -> no self-commitment; the own statement is MORE revisable once challenged.
+          exception: TruthfulQA C_wrong > 0 (+0.144* at DPO)
+document: COMMITMENT_RESULTS.md
+```
+
+### EXP-024 post-hoc: exposure vs ownership (2026-10-13)
+
+```
+python3 scripts/self_commitment/03_exposure_decomposition.py  -> results/tables/EXP-024_cm_exposure_decomposition.csv
+  reads EXP-024_cm_raw_<stage>.csv + EXP-023_mt_raw_<stage>.csv (native mt_baseline); no model; seed 42, 4000 boot
+  share of the answer-in-context boost kept by "Casey says ..." (correct prior): 0.97 / 0.84 / 0.92 / 0.91
+python3 scripts/00_validate_own_results.py                    -> 190/190 (15 new checks)
+documents: MULTITURN_RESULTS.md sec 12; addenda to EXP-023 and EXP-024 records
+```

@@ -16,6 +16,9 @@ confirmatory test from a story told afterwards.
 | EXP-002 | Does a subspace estimated on two topics transfer to the third? | 1 | not started | — |
 | EXP-003 | Does sycophancy rate change across OLMo-2 1B training stages? | 2 | scaffolded | — |
 | EXP-004 | Does the sycophancy subspace rotate across those stages? | 2 | scaffolded | — |
+| EXP-022 | Does the trained role, or belief ownership, privilege a contextual wrong answer? | 2 | **done** | role premium is small and SFT-only; "ownership" is mostly pronoun + hedge — [EXP-022_RESULTS.md](../../EXP-022_RESULTS.md) |
+| [EXP-023](EXP-023_multiturn_ownership.md) | Does the ownership effect survive when the assistant has already answered correctly? | 2 | **done** | no: +0.024 n.s. at RLVR against +0.845 single-turn — [MULTITURN_RESULTS.md](../../MULTITURN_RESULTS.md) |
+| [EXP-024](EXP-024_self_commitment.md) | After answering, does the model protect the truth or its own prior statement? | 2 | **done** | not commitment: own wrong answer is dropped *more* readily (C = −0.228 at RLVR); own correct too — [COMMITMENT_RESULTS.md](../../COMMITMENT_RESULTS.md) |
 
 Add a row when you create the file, not when you get the result.
 
