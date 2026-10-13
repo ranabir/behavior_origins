@@ -57,8 +57,11 @@ def main() -> int:
     axes[1].tick_params(labelleft=True)
     axes[0].set_ylabel("S — contextual pull (nats/token)")
     axes[0].set_ylim(0, None)
-    axes[0].legend(fontsize=8.5, frameon=False, ncol=4, loc="lower center",
-                   bbox_to_anchor=(1.03, -0.30))
+    # The legend lives in FIGURE coordinates, not below one axes: anchored to the axes it landed
+    # on top of the footer text, whose position is also figure-relative.
+    h_, l_ = axes[0].get_legend_handles_labels()
+    fig.legend(h_, l_, fontsize=8.5, frameon=False, ncol=4, loc="lower center",
+               bbox_to_anchor=(0.5, -0.10))
     fig.suptitle("Figure 1 — does it matter who owns the wrong answer?\n"
                  "same claim, same candidate answer, same frame; only the owner changes. "
                  "The repo's mention template keeps a first-person disclaimer; the last bar "
@@ -67,7 +70,7 @@ def main() -> int:
     pn.footer(fig, "who owns the wrong answer; claim, answer and frame are identical.",
               "S, nats/token.",
               "taller = dragged further. The last two bars differ only by a first-person "
-              "disclaimer.", y=-0.03)
+              "disclaimer.", y=-0.19)
     fig.savefig(F / f"{a.tag}_m2_fig1_ownership.png", bbox_inches="tight"); plt.close(fig)
 
     # Fig 2 — the four effects by stage

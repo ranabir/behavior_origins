@@ -1,5 +1,9 @@
 # M1 — Does the trained conversational role privilege a contextual answer?
 
+> **Superseded as a standalone read.** The consolidated, non-contradictory version of M1–M2c
+> — every number at the full pool of 739 questions — is [`EXP-022_RESULTS.md`](EXP-022_RESULTS.md). This file is kept
+> as the record of what was found when, and is not corrected in place.
+
 **EXP-022, part M1** · OLMo-2-0425-1B across base → SFT → DPO → RLVR · n = 250 · 2026-09-14
 
 **Short answer: yes, but it is small, and it is not what the raw numbers first suggest.** The

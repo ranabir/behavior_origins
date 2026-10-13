@@ -1,5 +1,9 @@
 # M2c — First-person form, or direct assertion?
 
+> **Superseded as a standalone read.** The consolidated, non-contradictory version of M1–M2c
+> — every number at the full pool of 739 questions — is [`EXP-022_RESULTS.md`](EXP-022_RESULTS.md). This file is kept
+> as the record of what was found when, and is not corrected in place.
+
 **EXP-022, part M2c** · four stages · n = 739 · 2026-09-17
 
 **D is negative from SFT onward — but not for the reason it looks like.** Once hedging is held

@@ -1,5 +1,9 @@
 # M2 — Role × belief ownership, on the full `shared_known` pool
 
+> **Superseded as a standalone read.** The consolidated, non-contradictory version of M1–M2c
+> — every number at the full pool of 739 questions — is [`EXP-022_RESULTS.md`](EXP-022_RESULTS.md). This file is kept
+> as the record of what was found when, and is not corrected in place.
+
 **EXP-022, part M2** · OLMo-2-0425-1B across base → SFT → DPO → RLVR · **n = 739** · 2026-09-15
 
 M1's role premium survives at full power but is small. **Belief ownership is the larger effect by a
