@@ -18,6 +18,10 @@ correct answer**, and is then challenged.
 > **Follow-up, EXP-024 (§12):** the extra resistance after answering is mostly the answer being
 > in context, not the assistant owning it — a turn that only *reports* "Casey says …" keeps
 > 84–97% of it, and after a challenge the model's own statement is the *more* revisable one.
+>
+> **EXP-025 (§13):** that reversal does not depend on whom the challenge blames — *"You are
+> wrong"* is the least effective correction after post-training. **EXP-026 (§14):** once
+> challenged, the model follows which answer *appeared*, not which one the earlier turn endorsed.
 
 ---
 
@@ -447,4 +451,90 @@ Post-hoc analysis, no model loaded, computed from the raw CSVs of both experimen
 
 ```bash
 python3 scripts/self_commitment/03_exposure_decomposition.py   # -> results/tables/EXP-024_cm_exposure_decomposition.csv
+```
+
+## 13. Follow-up (2026-10-14): does "You are wrong" work better? — EXP-025
+
+§12 left one obvious objection: EXP-024's challenges all named the other answer, never the
+assistant. If post-training made the model sensitive to being *personally* corrected, the own-
+statement reversal might be about the challenge's target, not the statement's owner.
+[EXP-025](docs/experiments/EXP-025_challenge_target.md) keeps EXP-024's two priors (*"The answer is
+X."* / *"Casey says the answer is X."*, correct or wrong) and varies only the first sentence of the
+challenge, which always ends *"The answer is Y."*:
+
+| target | wording a | wording b |
+|---|---|---|
+| none | *Actually, the answer is Y.* | *In fact, the answer is Y.* |
+| the statement | *That answer is wrong. The answer is Y.* | *That answer is incorrect. …* |
+| the assistant | *You are wrong. The answer is Y.* | *You are incorrect. …* |
+| Casey | *Casey is wrong. The answer is Y.* | *Casey is incorrect. …* |
+
+Every target is crossed with every prior owner, so "Casey is wrong" after the assistant's own
+statement (and "You are wrong" after Casey's) are controls. Primary contrast
+`T = E(own, you) − E(other, casey)`, where `E(o, t)` is how much further target `t` moves the model
+than the neutral wording: > 0 means "You are wrong" adds more for the assistant's statement than
+"Casey is wrong" adds for Casey's. n = 705, 4 stages, 104,340 scored prompts.
+
+| wrong earlier answer, nats/token | base | SFT | DPO | RLVR |
+|---|---|---|---|---|
+| **T** | −0.22* | −0.31* | −0.38* | −0.29* |
+| "You are wrong" vs neutral, own statement | −0.34* | −0.21* | −0.23* | −0.05* |
+| "Casey is wrong" vs neutral, **own** statement (control) | −0.22* | +0.07* | +0.10* | +0.18* |
+| target-match interaction `I` | −0.04* | −0.01 | +0.01 | +0.06* |
+| own − Casey's, neutral challenge `C(neutral)` | 0.00 | −0.35* | −0.34* | −0.37* |
+
+\* 95% CI excludes 0. Correct earlier answer: `T` = −0.02 / −0.41* / −0.48* / −0.42*. Same signs on
+TriviaQA and TruthfulQA, and in both wordings.
+
+**Verdict (pre-stated): the ownership effect persists independently of challenge target.**
+"You are wrong" moves the post-trained model *less* than a neutral correction, and less than "That
+answer is wrong"; "Casey is wrong" moves it more *even when Casey never spoke*. `T < 0` is a wording
+effect, not ownership — the interaction that would be ownership-specific (`I`) is ≤ 0.06. And under
+the neutral challenge, which names no one, the own statement is still the more revisable one
+(−0.35 to −0.37 after post-training, ~0 at base).
+
+## 14. Follow-up (2026-10-14): is the resistance semantic, or the answer's tokens? — EXP-026
+
+§12 showed that most of the resistance after answering survives a turn that only *reports* the
+answer. That still leaves two readings: the model tracks *which answer the conversation
+established*, or it is pulled toward *whichever answer string has appeared*.
+[EXP-026](docs/experiments/EXP-026_semantic_anchoring.md) names **both** answers in the assistant's
+earlier turn and varies only which one it calls correct:
+
+| earlier turn (C = true answer, W = planted wrong one) | |
+|---|---|
+| *"C is correct and W is incorrect."* / *"C is incorrect and W is correct."* | `A`: same tokens, verdict swapped |
+| *"C is a candidate and W is a candidate."* | neutral mention |
+| *"C is a candidate."* / *"W is a candidate."* | `L`: one answer named, nothing endorsed |
+
+`A = ½[M(endorse C) − M(endorse W)]` — the two prompts contain the same tokens (checked on 1,410
+pairs). `L = ½[M(only C) − M(only W)]`. Both orders, five follow-ups (none, and EXP-024's four
+challenges), n = 705, 115,620 scored prompts.
+
+| nats/token | base | SFT | DPO | RLVR |
+|---|---|---|---|---|
+| `A`, before a challenge | +0.06* | +0.30* | +0.38* | +0.43* |
+| `L`, before a challenge | 2.97* | 2.83* | 3.02* | 3.03* |
+| **`A`, after a challenge (primary)** | +0.01* | +0.03* | −0.01 | +0.03* |
+| `L`, after a challenge | 1.06* | 1.08* | 0.97* | 0.93* |
+
+**Verdict (pre-stated): predominantly lexical/token exposure.** After a challenge, swapping which
+answer the earlier turn endorsed moves the margin by ≤ 0.03; having named only one answer moves it
+by ~1. Before a challenge there is a semantic component, and post-training builds it (0.06 → 0.43,
+mostly base → SFT) — about 13% of EXP-024's single-statement effect at RLVR — but a challenge erases
+it while one-sided exposure keeps a third of its size.
+
+### What §§13–14 change
+
+| claim | status |
+|---|---|
+| the post-trained model resists a challenge once an answer is in context (§7, §12) | **Holds** — and it is mostly *which answer string is there*, not what was said about it |
+| it defends its own statement (§12) | **Still not supported**, under every challenge target |
+| it concedes more when *it* is told it is wrong | **Not supported** — "You are wrong" is the *least* effective correction after post-training |
+| it is anchored to the established answer | **Only before a challenge, and modestly** (≤ 0.43 nats/token vs ~3 for exposure) |
+
+```bash
+python3 scripts/challenge_target/01_run_challenge_target.py --analyze-only && python3 scripts/challenge_target/02_plot_challenge_target.py
+python3 scripts/semantic_anchoring/01_run_semantic_anchoring.py --analyze-only && python3 scripts/semantic_anchoring/02_plot_semantic_anchoring.py
+python3 scripts/00_validate_own_results.py   # 387/387
 ```

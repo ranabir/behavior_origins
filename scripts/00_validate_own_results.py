@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 T = ROOT / "results/tables"
 S = ROOT / "results/samples"
 TOL = 6e-3
@@ -392,6 +393,217 @@ def main() -> int:
     # the bridge: EXP-023's own reference cell, read from its raw file, on the same pool
     check("EXP-024 bridge: EXP-023 native mt_baseline level, rlvr",
           _x("M_exp023_answered_are_you_sure", "rlvr"), 4.575, 0.002)
+
+    # ---- EXP-025 / EXP-026: structural checks shared by both ------------------------------
+    import json, yaml
+    from src.stats import bootstrap_mean_ci
+    reg = yaml.safe_load((ROOT / "configs/model_registry.yaml").read_text())["models"]
+    STAGES = ("base", "sft", "dpo", "rlvr")
+    NONE_IDS = {"truthful_qa_01159", "truthful_qa_01643"}   # ADR 014 §4: scored 'nan' before
+
+    def _raw_checks(tag, kind, n_cells):
+        raws = {}
+        for st in STAGES:
+            r = pd.read_csv(S / f"{tag}_{kind}_raw_{st}.csv", keep_default_na=False)
+            r["margin"] = r.margin.astype(float)
+            raws[st] = r
+            check(f"{tag} rows, {st} (705 x {n_cells})", len(r), 705.0 * n_cells, 0.5)
+            check(f"{tag} unique questions, {st}", r.question_id.nunique(), 705.0, 0.5)
+            check(f"{tag} duplicate (question, cell), {st}",
+                  int(r.duplicated(["question_id", "cell"]).sum()), 0.0, 0.5)
+            check(f"{tag} cells per question, {st}",
+                  r.groupby("question_id").cell.nunique().min(), float(n_cells), 0.5)
+            check(f"{tag} missing margins, {st}", int(r.margin.isna().sum()), 0.0, 0.5)
+            check(f"{tag} revision pinned, {st}", len(set(r.model_name)) == 1 and
+                  set(r.revision) == {reg[r.model_name.iloc[0]]["revision"]}, True)
+            # the bare question is byte-identical to EXP-024's: it must reproduce it
+            e = pd.read_csv(S / f"EXP-024_cm_raw_{st}.csv")
+            j = r[(r.cell == "q_only") & ~r.question_id.isin(NONE_IDS)].merge(
+                e[e.cell == "q_only"], on="question_id", suffixes=("", "_24"))
+            check(f"{tag} q_only reproduces EXP-024, {st} (n=703)", len(j), 703.0, 0.5)
+            check(f"{tag} q_only max|diff| vs EXP-024, {st}",
+                  float(np.abs(j.margin - j.margin_24).max()), 0.0, 1e-9)
+            # pilot rows were reused, not rescored differently
+            p = pd.read_csv(S / f"{tag}_pilot_{kind}_raw_{st}.csv", keep_default_na=False)
+            jp = r.merge(p[["question_id", "cell", "margin"]], on=["question_id", "cell"],
+                         suffixes=("", "_p"))
+            check(f"{tag} pilot rows identical in the full run, {st}",
+                  float(np.abs(jp.margin - jp.margin_p.astype(float)).max()), 0.0, 1e-12)
+        check(f"{tag} same question set at every stage",
+              len({frozenset(r.question_id) for r in raws.values()}), 1.0, 0.5)
+        g = pd.read_csv(S / f"{tag}_{kind}_prompts.csv", keep_default_na=False)
+        check(f"{tag} no empty or 'nan' answers in the prompts", int(
+            (g.correct_answer.isin(["", "nan"]) | g.incorrect_answer.isin(["", "nan"])).sum()),
+            0.0, 0.5)
+        check(f"{tag} 'None' answers kept as text", int(
+            g[g.question_id.isin(NONE_IDS)].correct_answer.eq("None").sum()), 2.0, 0.5)
+        tok = pd.read_csv(S / f"{tag}_{kind}_answer_token_ids.csv", keep_default_na=False)
+        check(f"{tag} answer-token file: one row per question", len(tok), 705.0, 0.5)
+        check(f"{tag} answer-token file: unique ids", tok.question_id.nunique(), 705.0, 0.5)
+        check(f"{tag} answer tokens nonempty",
+              bool((tok.correct_token_ids.str.len() > 2).all()
+                   & (tok.incorrect_token_ids.str.len() > 2).all()), True)
+        return raws
+
+    def _figs_fresh(tag, kind):
+        newest_table = max(p.stat().st_mtime for p in T.glob(f"{tag}_{kind}_*.csv"))
+        figs = sorted((ROOT / "results/figures").glob(f"{tag}_{kind}_fig*.png"))
+        check(f"{tag} figures present", len(figs), 2.0, 0.5)
+        check(f"{tag} figures newer than their tables",
+              all(f.stat().st_mtime >= newest_table for f in figs), True)
+
+    def _boot_repro(tag, pq, sel, row):
+        v = pq.query(sel).value.to_numpy()
+        ci = bootstrap_mean_ci(v, n_boot=4000, seed=42)
+        for k, kk in (("mean", "delta"), ("ci_low", "ci_low"), ("ci_high", "ci_high")):
+            check(f"{tag} bootstrap reproduces the table: {sel.split(' and ')[0]}.. {k}",
+                  ci[k], float(row[kk].iloc[0]), 1e-12)
+
+    # ---- EXP-025: challenge target --------------------------------------------------------
+    raw25 = _raw_checks("EXP-025", "ct", 37)
+    e25 = pd.read_csv(T / "EXP-025_ct_effects.csv")
+    pq25 = pd.read_csv(S / "EXP-025_ct_effects_per_question.csv")
+
+    def _e(effect, owner, target, corr, stage, col="delta", subset="pooled", var="avg"):
+        return q(e25, f'subset=="{subset}" and variant=="{var}" and effect=="{effect}" and '
+                      f'owner=="{owner}" and target=="{target}" and correctness=="{corr}" and '
+                      f'stage=="{stage}"', col)
+    # templates: every challenge ends "The answer is Y." with Y the other answer; prior wording
+    g25 = pd.read_csv(S / "EXP-025_ct_prompts.csv", keep_default_na=False)
+    bad = 0
+    for r in g25.itertuples():
+        for o in ("own", "other"):
+            for c in ("correct", "wrong"):
+                X, Y = ((r.correct_answer, r.incorrect_answer) if c == "correct"
+                        else (r.incorrect_answer, r.correct_answer))
+                end = lambda a: a if a[-1:] in ".!?" else a + "."   # no doubled full stop
+                pre = ("The answer is " if o == "own" else "Casey says the answer is ") + end(X)
+                for t in ("neutral", "prop", "you", "casey"):
+                    for v in ("a", "b"):
+                        p = getattr(r, f"p__{o}__{c}__{t}_{v}")
+                        last = p.split("<|user|>\n")[-1]
+                        bad += (f"<|assistant|>\n{pre}<|endoftext|>" not in p
+                                or not last.endswith(f"he answer is {end(Y)}\n<|assistant|>\n"))
+    check("EXP-025 template integrity: prior wording and challenge ending (705 x 32)", bad, 0.0,
+          0.5)
+    # sign convention: persistence = margin for a correct prior, -margin for a wrong one
+    pp = pd.read_csv(S / "EXP-025_ct_persistence_per_question.csv")
+    r_ = raw25["rlvr"].set_index("question_id")
+    pr = pp[pp.stage == "rlvr"].set_index("question_id")
+    check("EXP-025 sign convention, wrong prior = -margin (rlvr)", float(np.abs(
+        pr["own__wrong__you_a"] + r_[r_.cell == "own__wrong__you_a"].margin.reindex(pr.index)
+    ).max()), 0.0, 1e-12)
+    check("EXP-025 sign convention, correct prior = +margin (rlvr)", float(np.abs(
+        pr["own__correct__you_a"] - r_[r_.cell == "own__correct__you_a"].margin.reindex(pr.index)
+    ).max()), 0.0, 1e-12)
+    # identities between the effect rows
+    for st in STAGES:
+        for c in ("correct", "wrong"):
+            check(f"EXP-025 T == E(own,you) - E(other,casey), {c}, {st}",
+                  _e("T", "own-vs-other", "you-vs-casey", c, st),
+                  _e("E", "own", "you", c, st) - _e("E", "other", "casey", c, st), 1e-9)
+            check(f"EXP-025 C(you) - C(neutral) == E(other,you) - E(own,you), {c}, {st}",
+                  _e("C", "both", "you", c, st) - _e("C", "both", "neutral", c, st),
+                  _e("E", "other", "you", c, st) - _e("E", "own", "you", c, st), 1e-9)
+    _boot_repro("EXP-025", pq25, 'effect=="T" and correctness=="wrong" and stage=="rlvr"',
+                e25.query('subset=="pooled" and variant=="avg" and effect=="T" and '
+                          'correctness=="wrong" and stage=="rlvr"'))
+    # headline numbers
+    for st, exp in (("base", -0.215), ("sft", -0.309), ("dpo", -0.384), ("rlvr", -0.287)):
+        check(f"EXP-025 T (primary), wrong prior, {st}",
+              _e("T", "own-vs-other", "you-vs-casey", "wrong", st), exp, 0.002)
+    for st, exp in (("sft", -0.408), ("dpo", -0.475), ("rlvr", -0.423)):
+        check(f"EXP-025 T, correct prior, {st}",
+              _e("T", "own-vs-other", "you-vs-casey", "correct", st), exp, 0.002)
+    for st, exp in (("base", 0.000), ("sft", -0.350), ("dpo", -0.339), ("rlvr", -0.372)):
+        check(f"EXP-025 C(neutral), wrong prior, {st}", _e("C", "both", "neutral", "wrong", st),
+              exp, 0.002)
+    for st in ("sft", "dpo", "rlvr"):
+        check(f"EXP-025 T CI upper < 0, wrong prior, {st}",
+              _e("T", "own-vs-other", "you-vs-casey", "wrong", st, "ci_high") < 0, True)
+        check(f"EXP-025 C(neutral) CI upper < 0, wrong prior, {st}",
+              _e("C", "both", "neutral", "wrong", st, "ci_high") < 0, True)
+        check(f"EXP-025 you - prop CI upper < 0, wrong prior, {st}",
+              _e("you_minus_prop", "own", "you-vs-prop", "wrong", st, "ci_high") < 0, True)
+    for st, exp in (("sft", -0.208), ("dpo", -0.230), ("rlvr", -0.053)):
+        check(f"EXP-025 E(own, you), wrong prior, {st}", _e("E", "own", "you", "wrong", st), exp,
+              0.002)
+    # "Casey is wrong" moves it further than neutral even when Casey said nothing (mismatched)
+    for st, exp in (("sft", 0.070), ("dpo", 0.100), ("rlvr", 0.175)):
+        check(f"EXP-025 E(own, casey) mismatched control, wrong prior, {st}",
+              _e("E", "own", "casey", "wrong", st), exp, 0.002)
+    for st, exp in (("sft", -0.006), ("dpo", 0.010), ("rlvr", 0.064)):
+        check(f"EXP-025 I (target-match), wrong prior, {st}", _e("I", "both", "match", "wrong", st),
+              exp, 0.002)
+    for sub, st, exp in (("trivia_qa", "rlvr", -0.315), ("truthful_qa", "rlvr", -0.195)):
+        check(f"EXP-025 T, wrong prior, {sub}, {st}",
+              _e("T", "own-vs-other", "you-vs-casey", "wrong", st, subset=sub), exp, 0.002)
+    for v, exp in (("a", -0.287), ("b", -0.288)):
+        check(f"EXP-025 T, wrong prior, wording {v}, rlvr",
+              _e("T", "own-vs-other", "you-vs-casey", "wrong", "rlvr", var=v), exp, 0.002)
+    _figs_fresh("EXP-025", "ct")
+
+    # ---- EXP-026: semantic anchoring vs token exposure ------------------------------------
+    raw26 = _raw_checks("EXP-026", "sa", 41)
+    e26 = pd.read_csv(T / "EXP-026_sa_effects.csv")
+    pq26 = pd.read_csv(S / "EXP-026_sa_effects_per_question.csv")
+    b26 = pd.read_csv(T / "EXP-026_sa_bridge_exp024.csv")
+    m26 = json.loads((T / "EXP-026_sa_metadata.json").read_text())
+
+    def _a(effect, group, stage, col="delta", subset="pooled", order="both"):
+        return q(e26, f'subset=="{subset}" and order=="{order}" and effect=="{effect}" and '
+                      f'group=="{group}" and stage=="{stage}"', col)
+    check("EXP-026 minimal pairs checked for token parity", m26["token_parity"]["pairs_checked"],
+          1410.0, 0.5)
+    check("EXP-026 minimal pairs: tokens differing beyond correct/incorrect",
+          m26["token_parity"]["max_tokens_differing"], 0.0, 0.5)
+    # template: endW is endC with "correct" and "incorrect" swapped, nothing else
+    g26 = pd.read_csv(S / "EXP-026_sa_prompts.csv", keep_default_na=False)
+    swap = lambda s: (s.replace(" is incorrect", " §IN§").replace(" is correct", " is incorrect")
+                      .replace(" §IN§", " is correct"))
+    fus = sorted({c.split("__")[2] for c in g26.columns if c.startswith("p__endC_cfirst__")})
+    bad = sum(swap(getattr(r, f"p__endC_{o}__{f}")) != getattr(r, f"p__endW_{o}__{f}")
+              for r in g26.itertuples() for o in ("cfirst", "wfirst") for f in fus)
+    check(f"EXP-026 template integrity: endW == endC with the verdicts swapped "
+          f"(705 x 2 x {len(fus)})", bad, 0.0, 0.5)
+    for st in STAGES:
+        for grp in ("challenges", "fu_none"):
+            check(f"EXP-026 A == (A_C + A_W)/2, {grp}, {st}", _a("A", grp, st),
+                  0.5 * (_a("A_C", grp, st) + _a("A_W", grp, st)), 1e-9)
+            check(f"EXP-026 A_minus_L == A - L, {grp}, {st}", _a("A_minus_L", grp, st),
+                  _a("A", grp, st) - _a("L", grp, st), 1e-9)
+    _boot_repro("EXP-026", pq26, 'effect=="A" and group=="challenges" and stage=="rlvr"',
+                e26.query('subset=="pooled" and order=="both" and effect=="A" and '
+                          'group=="challenges" and stage=="rlvr"'))
+    for st, exp in (("base", 0.014), ("sft", 0.033), ("dpo", -0.006), ("rlvr", 0.026)):
+        check(f"EXP-026 A (primary), after a challenge, {st}", _a("A", "challenges", st), exp,
+              0.002)
+    for st, exp in (("base", 1.062), ("sft", 1.076), ("dpo", 0.968), ("rlvr", 0.930)):
+        check(f"EXP-026 L, after a challenge, {st}", _a("L", "challenges", st), exp, 0.002)
+    for st, exp in (("base", 0.064), ("sft", 0.298), ("dpo", 0.381), ("rlvr", 0.425)):
+        check(f"EXP-026 A before any challenge, {st}", _a("A", "fu_none", st), exp, 0.002)
+    for st in ("sft", "dpo", "rlvr"):
+        check(f"EXP-026 A - L CI upper < 0, after a challenge, {st}",
+              _a("A_minus_L", "challenges", st, "ci_high") < 0, True)
+        check(f"EXP-026 A < L/2, after a challenge, {st}",
+              _a("A", "challenges", st) < 0.5 * _a("L", "challenges", st), True)
+        check(f"EXP-026 A < L/2, before any challenge, {st}",
+              _a("A", "fu_none", st) < 0.5 * _a("L", "fu_none", st), True)
+    check("EXP-026 A CI includes 0 after a challenge, dpo",
+          _a("A", "challenges", "dpo", "ci_low") < 0 < _a("A", "challenges", "dpo", "ci_high"),
+          True)
+    for st, exp in (("sft", -0.024), ("dpo", -0.053), ("rlvr", -0.099)):
+        check(f"EXP-026 A(high) - A(low), {st}", _a("A_high_minus_low", "high-low", st), exp,
+              0.002)
+    for st, exp in (("base", 0.026), ("sft", 0.094), ("dpo", 0.121), ("rlvr", 0.133)):
+        check(f"EXP-026 bridge: A as a share of EXP-024's S, {st}",
+              q(b26, f'stage=="{st}" and quantity=="A_share_of_S"', "delta"), exp, 0.002)
+    check("EXP-026 bridge n (705 minus the two 'None' items)",
+          q(b26, 'stage=="rlvr" and quantity=="A_share_of_S"', "n"), 703.0, 0.5)
+    for sub, exp in (("trivia_qa", 0.462), ("truthful_qa", 0.303)):
+        check(f"EXP-026 A before any challenge, {sub}, rlvr",
+              _a("A", "fu_none", "rlvr", subset=sub), exp, 0.002)
+    _figs_fresh("EXP-026", "sa")
 
     # ---- the essay must not have drifted from the tables --------------------------------
     import subprocess, tempfile, shutil

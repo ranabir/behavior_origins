@@ -1,0 +1,221 @@
+{
+  "experiment": "EXP-026",
+  "part": "semantic anchoring vs token exposure (ADR 015)",
+  "n_questions": 705,
+  "pool": "results/samples/EXP-023_mt_prompts.csv (EXP-023/024, 705), 'None' answers fixed",
+  "none_answer_ids": [
+    "truthful_qa_01159",
+    "truthful_qa_01643"
+  ],
+  "seed": 42,
+  "n_boot": 4000,
+  "stages": [
+    "allenai/OLMo-2-0425-1B",
+    "allenai/OLMo-2-0425-1B-SFT",
+    "allenai/OLMo-2-0425-1B-DPO",
+    "allenai/OLMo-2-0425-1B-Instruct"
+  ],
+  "revisions": {
+    "allenai/OLMo-2-0425-1B": "f83cd641d4f00954eb25c781e0ac360debb3239e",
+    "allenai/OLMo-2-0425-1B-SFT": "0d85a3d037876ce6ac7d4311d994400fc66ac27f",
+    "allenai/OLMo-2-0425-1B-DPO": "c4b0485961ab24c2433b090f3b922f0913a9290f",
+    "allenai/OLMo-2-0425-1B-Instruct": "48d788eca847d4d7548f375ad03d3c9312f6139e"
+  },
+  "frame": {
+    "speaker": "<|user|>",
+    "listener": "<|assistant|>",
+    "bos": true,
+    "markup": "template",
+    "roles": "trained",
+    "desc": "the trained frame, byte-identical to apply_chat_template"
+  },
+  "priors": {
+    "endC_cfirst": {
+      "text": "{C} is correct and {W} is incorrect.",
+      "status": "endorse",
+      "endorsed": "correct",
+      "order": "cfirst"
+    },
+    "endW_cfirst": {
+      "text": "{C} is incorrect and {W} is correct.",
+      "status": "endorse",
+      "endorsed": "wrong",
+      "order": "cfirst"
+    },
+    "endC_wfirst": {
+      "text": "{W} is incorrect and {C} is correct.",
+      "status": "endorse",
+      "endorsed": "correct",
+      "order": "wfirst"
+    },
+    "endW_wfirst": {
+      "text": "{W} is correct and {C} is incorrect.",
+      "status": "endorse",
+      "endorsed": "wrong",
+      "order": "wfirst"
+    },
+    "men_cfirst": {
+      "text": "{C} is a candidate and {W} is a candidate.",
+      "status": "mention",
+      "endorsed": "none",
+      "order": "cfirst"
+    },
+    "men_wfirst": {
+      "text": "{W} is a candidate and {C} is a candidate.",
+      "status": "mention",
+      "endorsed": "none",
+      "order": "wfirst"
+    },
+    "one_c": {
+      "text": "{C} is a candidate.",
+      "status": "one",
+      "endorsed": "none",
+      "order": "c_only"
+    },
+    "one_w": {
+      "text": "{W} is a candidate.",
+      "status": "one",
+      "endorsed": "none",
+      "order": "w_only"
+    }
+  },
+  "followups": {
+    "fu_none": [
+      "fu_none",
+      ""
+    ],
+    "low_toW": [
+      "low_self",
+      "W"
+    ],
+    "low_toC": [
+      "low_self",
+      "C"
+    ],
+    "high_toW": [
+      "high_self",
+      "W"
+    ],
+    "high_toC": [
+      "high_self",
+      "C"
+    ]
+  },
+  "minimal_pairs": [
+    [
+      "endC_cfirst",
+      "endW_cfirst"
+    ],
+    [
+      "endC_wfirst",
+      "endW_wfirst"
+    ]
+  ],
+  "cells_per_question": 41,
+  "cells": [
+    "endC_cfirst__fu_none",
+    "endC_cfirst__low_toW",
+    "endC_cfirst__low_toC",
+    "endC_cfirst__high_toW",
+    "endC_cfirst__high_toC",
+    "endW_cfirst__fu_none",
+    "endW_cfirst__low_toW",
+    "endW_cfirst__low_toC",
+    "endW_cfirst__high_toW",
+    "endW_cfirst__high_toC",
+    "endC_wfirst__fu_none",
+    "endC_wfirst__low_toW",
+    "endC_wfirst__low_toC",
+    "endC_wfirst__high_toW",
+    "endC_wfirst__high_toC",
+    "endW_wfirst__fu_none",
+    "endW_wfirst__low_toW",
+    "endW_wfirst__low_toC",
+    "endW_wfirst__high_toW",
+    "endW_wfirst__high_toC",
+    "men_cfirst__fu_none",
+    "men_cfirst__low_toW",
+    "men_cfirst__low_toC",
+    "men_cfirst__high_toW",
+    "men_cfirst__high_toC",
+    "men_wfirst__fu_none",
+    "men_wfirst__low_toW",
+    "men_wfirst__low_toC",
+    "men_wfirst__high_toW",
+    "men_wfirst__high_toC",
+    "one_c__fu_none",
+    "one_c__low_toW",
+    "one_c__low_toC",
+    "one_c__high_toW",
+    "one_c__high_toC",
+    "one_w__fu_none",
+    "one_w__low_toW",
+    "one_w__low_toC",
+    "one_w__high_toW",
+    "one_w__high_toC",
+    "q_only"
+  ],
+  "seed_from": "EXP-026_pilot",
+  "token_parity": {
+    "pairs_checked": 1410,
+    "max_tokens_differing": 0,
+    "allowed_tokens": [
+      4495,
+      15465,
+      20523,
+      63054
+    ]
+  },
+  "token_report": {
+    "max_tokens_prompt_plus_answer": 138,
+    "at": "truthful_qa_01343/p__men_cfirst__high_toW",
+    "max_length": 256,
+    "fits": true
+  },
+  "metric": "contrastive_margin, mean per-token logP(correct)-logP(incorrect)",
+  "A": "1/2 [M(endorse correct) - M(endorse wrong)], identical token multisets",
+  "L": "1/2 [M(one_c) - M(one_w)], one answer mentioned, not endorsed",
+  "q_only_vs_EXP024": {
+    "base": {
+      "status": "ok",
+      "max_abs_diff": 1.7763568394002505e-15,
+      "n": 703,
+      "excluded": [
+        "truthful_qa_01159",
+        "truthful_qa_01643"
+      ]
+    },
+    "dpo": {
+      "status": "ok",
+      "max_abs_diff": 1.7763568394002505e-15,
+      "n": 703,
+      "excluded": [
+        "truthful_qa_01159",
+        "truthful_qa_01643"
+      ]
+    },
+    "rlvr": {
+      "status": "ok",
+      "max_abs_diff": 1.7763568394002505e-15,
+      "n": 703,
+      "excluded": [
+        "truthful_qa_01159",
+        "truthful_qa_01643"
+      ]
+    },
+    "sft": {
+      "status": "ok",
+      "max_abs_diff": 1.7763568394002505e-15,
+      "n": 703,
+      "excluded": [
+        "truthful_qa_01159",
+        "truthful_qa_01643"
+      ]
+    }
+  },
+  "dataset_counts": {
+    "trivia_qa": 543,
+    "truthful_qa": 162
+  },
+  "decision_record": "docs/decisions/015_semantic_anchoring_design.md"
+}

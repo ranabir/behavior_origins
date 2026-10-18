@@ -880,3 +880,57 @@ python3 scripts/self_commitment/03_exposure_decomposition.py  -> results/tables/
 python3 scripts/00_validate_own_results.py                    -> 190/190 (15 new checks)
 documents: MULTITURN_RESULTS.md sec 12; addenda to EXP-023 and EXP-024 records
 ```
+
+### EXP-025 / EXP-026 — design, smoke test, pilots launched (2026-10-13)
+
+```
+design records (written before scoring): docs/decisions/014_challenge_target_design.md,
+  docs/decisions/015_semantic_anchoring_design.md, docs/experiments/EXP-025_*.md, EXP-026_*.md
+new code: scripts/self_commitment/followup_scoring.py (shared, restartable scorer; reuses EXP-024's
+  paired bootstrap, token-budget check, EXP-023 renderer), scripts/challenge_target/*,
+  scripts/semantic_anchoring/*
+
+confound found: EXP-022/023/024 read the pool with pandas defaults -> the benchmark answer "None"
+  became NaN -> scored/rendered as "nan" for truthful_qa_01159, truthful_qa_01643. Sensitivity
+  (two ids dropped, from the per-question CSVs): EXP-024 C_wrong +0.008/-0.223/-0.183/-0.228 ->
+  +0.006/-0.226/-0.184/-0.230; EXP-023 O_multi native base/rlvr +0.259/+0.024 -> +0.253/+0.020;
+  EXP-022 M2 O native base/rlvr +0.022/+0.857 -> +0.021/+0.856. Appended to each record.
+  EXP-025/026 read with keep_default_na=False.
+
+smoke (scratchpad, n = 20, --n-boot 500, all four stages):
+  python3 scripts/challenge_target/01_run_challenge_target.py --n 20 --tag EXP-025_smoke --n-boot 500 --out-root <scratchpad>/smoke25
+  python3 scripts/semantic_anchoring/01_run_semantic_anchoring.py --n 20 --tag EXP-026_smoke --n-boot 500 --out-root <scratchpad>/smoke26
+  -> grid assertions pass; q_only == EXP-024 (max |diff| <= 1.8e-15); EXP-026 minimal pairs have
+     identical token multisets; 2960 / 3280 rows, no duplicates, no NaN; T recomputed by hand
+     from raw == table (-0.400902). Two analysis bugs fixed before any pilot: (1) q_only column
+     dropped by pivot_table; (2) EXP-025's effects loop was nested inside the owner loop, so it
+     computed wrong-prior effects twice and correct-prior effects never. Figure legends fixed.
+  ~0.13 s per cell per question solo; two jobs in parallel give ~14% more throughput.
+
+pilots (launched in parallel):
+  nohup caffeinate -i -s python3 scripts/challenge_target/01_run_challenge_target.py --n 200 --tag EXP-025_pilot
+  nohup caffeinate -i -s python3 scripts/semantic_anchoring/01_run_semantic_anchoring.py --n 200 --tag EXP-026_pilot
+```
+
+## 2026-10-13 — EXP-025/026 pilots done (n=200), full runs launched
+- Pilots finished without errors; q_only vs EXP-024 max|diff| <= 1.78e-15 at every stage (both).
+  HF DNS warnings in the EXP-026 log at 11:34 were for an optional remote file; the model loaded from cache.
+- `python3 scripts/challenge_target/02_plot_challenge_target.py --tag EXP-025_pilot`
+- `python3 scripts/semantic_anchoring/02_plot_semantic_anchoring.py --tag EXP-026_pilot`
+- `nohup caffeinate -i -s python3 scripts/challenge_target/01_run_challenge_target.py --seed-from EXP-025_pilot > logs/exp025/full.log`
+- `nohup caffeinate -i -s python3 scripts/semantic_anchoring/01_run_semantic_anchoring.py --seed-from EXP-026_pilot > logs/exp026/full.log`
+
+## 2026-10-14 — EXP-025/026 full runs (n=705) analysed and documented
+- Full runs finished 14:10 (EXP-025) and 14:47 (EXP-026). Wall time was ~26 h, not ~7 h: the Mac
+  slept on battery/lid-closed overnight (`caffeinate -s` only holds on AC); runs resumed from their
+  per-25-question checkpoints, no rows lost (row counts and pilot-row identity checked).
+- `python3 scripts/challenge_target/02_plot_challenge_target.py`
+- `python3 scripts/semantic_anchoring/02_plot_semantic_anchoring.py`
+- `python3 scripts/00_validate_own_results.py` → 387/387 (190 existing + 197 new EXP-025/026 checks;
+  the `sys.path` line was added so the validator can import `src.stats` for the bootstrap re-check)
+- `python3 scripts/00_validate_inputs.py` → 19 passed, 0 failed, 2 skipped (V3 padding, V5 band:
+  activation-intervention checks, need --full; not used by these behavioural margins)
+- Verdicts (pre-stated tables): EXP-025 "ownership effect persists independently of challenge
+  target"; EXP-026 "predominantly lexical/token exposure".
+- Docs: results appended to EXP-025/026 records; MULTITURN_RESULTS.md §13–14 + intro;
+  docs/RESULT_speaker_ownership.md Act 6, §8 rows, conclusion 6; docs/experiments/README.md rows.

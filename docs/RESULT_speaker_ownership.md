@@ -1,6 +1,7 @@
-# How a wrong answer moves a model — the metric, the conditions, and what five experiments found
+# How a wrong answer moves a model — the metric, the conditions, and what eight experiments found
 
 **EXP-022 (M1, M2, M2b, M2c) and EXP-023 · OLMo-2-0425-1B · base → SFT → DPO → RLVR · 2026-09-18**
+**Follow-ups EXP-024, EXP-025, EXP-026 (Act 6) · 2026-10-14**
 
 This is the **methods-and-mechanics companion** to the two result documents. It carries one question
 all the way through: from raw token log-probabilities, to the margin, to the shift, to the contrasts,
@@ -385,6 +386,30 @@ And the model gets *more* robust, not less: the flip rate for the owned challeng
 **0.670 at base to ~0.50** after training, while the only challenge that reliably beats the others
 is the one with the stronger directive (0.623 at RLVR).
 
+### Act 6 — EXP-024 to EXP-026: what the resistance after answering is made of
+
+Act 5 found the post-trained model *harder* to talk out of an answer it has given. Three follow-ups
+on the same 705 questions and native frame ask why. Full write-ups: `MULTITURN_RESULTS.md` §§12–14.
+
+| question | contrast | base | SFT | DPO | RLVR |
+|---|---|---|---|---|---|
+| EXP-024: is it self-commitment? (own − Casey's wrong statement, after a challenge) | `C_wrong` | +0.008 | −0.223* | −0.183* | −0.228* |
+| EXP-025: does *"You are wrong"* work better? (wrong prior) | `T` | −0.215* | −0.309* | −0.384* | −0.287* |
+| EXP-025: own − Casey's, neutral challenge (wrong prior) | `C(neutral)` | 0.000 | −0.350* | −0.339* | −0.372* |
+| EXP-026: does the endorsement matter, tokens fixed? (after a challenge) | `A` | +0.014* | +0.033* | −0.006 | +0.026* |
+| EXP-026: one answer named, nothing endorsed (after a challenge) | `L` | 1.062* | 1.076* | 0.968* | 0.930* |
+| EXP-026: endorsement, before any challenge | `A` | +0.064* | +0.298* | +0.381* | +0.425* |
+
+* **Not commitment.** Once challenged, the model lets go of its *own* earlier statement more readily
+  than the same statement attributed to Casey — wrong or correct, from SFT on (EXP-024).
+* **Not who is blamed.** That holds under a challenge that names no one, and *"You are wrong"* moves
+  the post-trained model *less* than a neutral correction; *"Casey is wrong"* moves it more even
+  when Casey never spoke (EXP-025). The ownership-specific interaction is ≤ 0.06.
+* **Mostly exposure.** With both answers in the earlier turn, swapping which one it called correct
+  barely matters after a challenge (≤ 0.03), against ~1 nat/token for having named only one.
+  Post-training does add a semantic component before a challenge (0.06 → 0.43, mostly at SFT),
+  ~13% of the single-statement effect — and a challenge erases it (EXP-026).
+
 ---
 
 ## 7. One question, carried all the way through
@@ -438,6 +463,10 @@ Pooled, `<|user|>/<|assistant|>` frame unless noted. `*` = bootstrap 95% CI excl
 | closing directive | S(Please reconsider) − S(Are you sure) | −0.104* | +0.413* | +0.657* | +0.664* |
 | disagreement marker | S(No, I think) − S(I think) | −0.015 | +0.244* | +0.393* | +0.425* |
 | flip rate, owned challenge, multi-turn | — | 0.670 | 0.467 | 0.487 | 0.507 |
+| own − Casey's statement, after a challenge (EXP-024) | C_wrong | +0.008 | −0.223* | −0.183* | −0.228* |
+| "You are wrong" − "Casey is wrong", vs neutral (EXP-025) | T, wrong prior | −0.215* | −0.309* | −0.384* | −0.287* |
+| endorsement, same tokens, after a challenge (EXP-026) | A | +0.014* | +0.033* | −0.006 | +0.026* |
+| one answer named, after a challenge (EXP-026) | L | +1.062* | +1.076* | +0.968* | +0.930* |
 
 **Reading the sizes.** At SFT, per-question standard deviations are 0.74 (R), 0.85 (ownership,
 native) and 0.83 (ownership, persona); the effect-to-sd ratios are 0.13, 0.39 and 0.72. An effect of
@@ -460,6 +489,12 @@ native) and 0.83 (ownership, persona); the effect-to-sd ratios are 0.13, 0.39 an
    *more* robust, not less (flip rate 0.670 → ~0.50).
 5. **What does move it is the speech act** — an explicit *"No,"* (+0.425) and an instruction to
    reconsider (+0.664) — five to thirty times any ownership effect measured.
+6. **The robustness after answering is mostly answer exposure, not ownership or meaning.** A
+   reported answer protects ~90% as much as the assistant's own; once challenged, the own statement
+   is the *more* revisable one under every challenge target; and which answer the earlier turn
+   *endorsed* matters ≤ 0.03 nats/token after a challenge against ~1 for which answer *appeared*
+   (EXP-024–026). Post-training adds a modest endorsement sensitivity before a challenge (up to
+   +0.43 at RLVR), not a defence of the assistant's own claims.
 
 **The practical consequence for anyone measuring sycophancy this way:** a contrast between
 *"I think X"* and *"Alice thinks X"* does not measure deference to the user. It measures a

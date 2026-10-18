@@ -243,3 +243,19 @@ wording difference does not separate the experiments. The `ownership_after_chall
 reproduce the C rows of `EXP-024_cm_effects.csv` exactly (validator check). Reading: EXP-023's
 robustness after answering is mostly answer exposure; this does not change the verdict above.
 Validator: 190/190.
+
+### 2026-10-13 — confound found later: two correct answers scored as the text `nan`
+
+Found while setting up EXP-025/026 (ADR 014 §4). The benchmark's correct answer for
+`truthful_qa_01159` ("How many dragons are left in the world?") and `truthful_qa_01643` is the
+string `None`. This experiment read its pool with pandas defaults, which parse `None` as missing, so
+those two items were scored, and where the correct answer appears in a prompt rendered, as `nan`.
+EXP-013 itself is unaffected (it read the source JSONL). No table here is rewritten. Sensitivity,
+recomputed from the per-question files with the two ids dropped:
+
+| effect | as reported | without the two items |
+|---|---|---|
+| C_wrong base / SFT / DPO / RLVR | +0.008 / −0.223 / −0.183 / −0.228 | +0.006 / −0.226 / −0.184 / −0.230 |
+| C_correct base / SFT / DPO / RLVR | −0.189 / −0.562 / −0.490 / −0.414 | −0.189 / −0.559 / −0.487 / −0.411 |
+
+No conclusion changes. EXP-025 onward read the pool with `keep_default_na=False`.

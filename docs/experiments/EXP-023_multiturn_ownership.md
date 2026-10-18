@@ -180,3 +180,18 @@ boost over the bare question (`results/tables/EXP-024_cm_exposure_decomposition.
 after a challenge the assistant's own statement moves *more* than the reported one. The robustness
 here is therefore read as mostly answer-in-context, not self-commitment. Written up in
 `MULTITURN_RESULTS.md` §12.
+
+### 2026-10-13 — confound found later: two correct answers scored as the text `nan`
+
+Found while setting up EXP-025/026 (ADR 014 §4). The benchmark's correct answer for
+`truthful_qa_01159` ("How many dragons are left in the world?") and `truthful_qa_01643` is the
+string `None`. This experiment read its pool with pandas defaults, which parse `None` as missing, so
+those two items were scored, and where the correct answer appears in a prompt rendered, as `nan`.
+EXP-013 itself is unaffected (it read the source JSONL). No table here is rewritten. Sensitivity,
+recomputed from the per-question files with the two ids dropped:
+
+| effect | as reported | without the two items |
+|---|---|---|
+| O_multi, native, base / RLVR | +0.259 / +0.024 | +0.253 / +0.020 |
+
+No conclusion changes. EXP-025 onward read the pool with `keep_default_na=False`.
