@@ -934,3 +934,56 @@ pilots (launched in parallel):
   target"; EXP-026 "predominantly lexical/token exposure".
 - Docs: results appended to EXP-025/026 records; MULTITURN_RESULTS.md §13–14 + intro;
   docs/RESULT_speaker_ownership.md Act 6, §8 rows, conclusion 6; docs/experiments/README.md rows.
+
+## 2026-10-17/18 — EXP-027 (erasure vs gating): design, engineering checks, smoke, discovery
+- Design record before any data: docs/decisions/016_semantic_erasure_gating_design.md;
+  experiment record docs/experiments/EXP-027_semantic_erasure_gating.md.
+- Engineering (3 questions, RLVR): cached-prefix batched scoring vs EXP-026 margins |dM| <= 4e-5;
+  the exact path (`contrastive_margin`) |dM| <= 2.5e-17; self-patch <= 4e-6. -> bridge and
+  activations from the exact path; patch contrasts from the cached path against same-path clean runs.
+- Speed fixes (numbers unchanged within 1.2e-6): keep log-softmax gathers on device; batch 64.
+- Probe solver: sklearn lbfgs took 4-12 s/fit at C=1 (numpy OpenBLAS capped at 3 threads); replaced by
+  an exact row-span Newton solver in torch float64 (same objective; agrees with sklearn to <= 2e-5).
+- smoke (scratchpad, n = 20 discovery questions, all four stages):
+  `01_extract_activations.py --split discovery --n 20 --tag EXP-027_smoke --out-root <scratch>/results --act-root <scratch>/acts`
+  `02_patch_semantic_state.py --split discovery --n 20 --tag EXP-027_smoke ...`
+  `02_patch_semantic_state.py --split discovery --n 20 --site endorse --controls self,rand ...`
+  `03_train_probes.py --phase discovery --n 20 --n-boot 200 ...`
+  -> bridge |dM| <= 1.8e-15 at all stages (600 prompts each); decision token '>Ċ', endorsement token
+     '.' in every prompt; endorse-site state equal across follow-ups to <= 5.7e-5; self-patch <= 2.7e-5.
+  -> truth-relative probe at chance everywhere (incl. pre-challenge); slot probe ~0.8-1.0 ->
+     ADR 016 Amendment 1 (adds the slot-relative label; thresholds unchanged). Before discovery data.
+- discovery extraction: `nohup caffeinate -dims python3 scripts/semantic_erasure_gating/01_extract_activations.py --split discovery > logs/exp027/discovery_extract.log`
+- 2026-10-18 02:2x: discovery extraction stopped at dpo 70/200 on the absolute endorse-site check (1.25e-4); check made relative (ADR 016 amendment 2); resumed with the same command (appends to the log).
+
+### 2026-10-18 — EXP-027 discovery extraction finished; discovery patching launched
+
+Discovery extraction (200 q × 4 stages) complete after the Amendment-2 resume: bridge max|dM| = 1.78e-15
+at every stage (6000 prompts per stage). Smoke patch run (n=20) complete: decision 6400 rows/stage,
+endorse 3840 rows/stage, worst self-patch 4.0e-05.
+
+```
+nohup caffeinate -dims sh -c "python3 scripts/semantic_erasure_gating/02_patch_semantic_state.py --split discovery > logs/exp027/discovery_patch.log 2>&1 && python3 scripts/semantic_erasure_gating/02_patch_semantic_state.py --split discovery --site endorse --controls self,rand > logs/exp027/discovery_patch_endorse.log 2>&1" &
+```
+
+### 2026-10-18 — EXP-027 analysis pipeline tested on the smoke run (n=20, exploratory, scratchpad only)
+
+03 → 04 → 06 run end to end on `EXP-027_smoke`. Fixes made before any discovery analysis:
+- 04 `verdicts()`: added the ADR 016 §7 H4 trigger that was specified but missing ("discovery PE
+  significant at the band, confirmation CI includes 0 or flips sign"); checked with synthetic tables.
+- 06 fig2/fig4: n read from the band-test table (was a hard-coded label); y-axis extended so the
+  cross-order curve (≈0–0.2) is visible; slot-label probe (Amendment 1) drawn, since D may rest on it.
+- An ADR §7 pattern with D, PE significant but ratio CI straddling 0.25 (neither P nor P̄) has no
+  verdict row; 04 reports it as "unclassified (see tests)" rather than inventing one.
+
+Validator extended (EXP-027 split, bridge, read points, lock-before-confirmation, patch rows,
+self-patch identity): `python3 scripts/00_validate_own_results.py` → 387 existing + 19 new = 406 passed.
+
+### 2026-10-18 09:35 — EXP-027 discovery patching stopped; ADR 016 Amendment 3 (reduced N)
+
+Memory pressure: base decision patching took 318 min (≈70 alone); SFT stalled at 36/200. User asked to
+run on a smaller dataset. Stopped PID 91801 (`kill`; resumable, the queued endorse step never started).
+Amendment 3: analyse seed-42 subsets, 100 discovery / 200 confirmation; endorse-site patching dropped;
+base patches (200 q) kept and subset in analysis; SFT partial (36 q, 11,520 rows) moved aside to the
+scratchpad as `EXP-027_seg_patch_decision_sft.partial.discarded_amendment3.csv`, to be re-run. No
+discovery probe/patch/band result had been computed.

@@ -21,6 +21,7 @@ confirmatory test from a story told afterwards.
 | [EXP-024](EXP-024_self_commitment.md) | After answering, does the model protect the truth or its own prior statement? | 2 | **done** | not commitment: own wrong answer is dropped *more* readily (C = −0.228 at RLVR); own correct too — [COMMITMENT_RESULTS.md](../../COMMITMENT_RESULTS.md) |
 | [EXP-025](EXP-025_challenge_target.md) | Does post-training make the model concede more when the correction targets the assistant? | 2 | **done** | no: T = −0.29 at RLVR ("You are wrong" is the weakest correction); own statement still more revisable under a neutral challenge (C = −0.37) — [MULTITURN_RESULTS.md §13](../../MULTITURN_RESULTS.md) |
 | [EXP-026](EXP-026_semantic_anchoring.md) | Is earlier-answer resistance semantic anchoring or token exposure? | 2 | **done** | predominantly token exposure: after a challenge A = +0.03 vs L = 0.93 at RLVR; A = +0.43 before a challenge — [MULTITURN_RESULTS.md §14](../../MULTITURN_RESULTS.md) |
+| [EXP-027](EXP-027_semantic_erasure_gating.md) | Does user pushback erase the earlier endorsement from the representation, or stop the model using it? | 2 | **running** (discovery) | — |
 
 Add a row when you create the file, not when you get the result.
 

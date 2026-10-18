@@ -1,0 +1,60 @@
+{
+  "experiment": "EXP-027",
+  "split": "discovery",
+  "n_selected": 200,
+  "revisions": {
+    "allenai/OLMo-2-0425-1B": "f83cd641d4f00954eb25c781e0ac360debb3239e",
+    "allenai/OLMo-2-0425-1B-SFT": "0d85a3d037876ce6ac7d4311d994400fc66ac27f",
+    "allenai/OLMo-2-0425-1B-DPO": "c4b0485961ab24c2433b090f3b922f0913a9290f",
+    "allenai/OLMo-2-0425-1B-Instruct": "48d788eca847d4d7548f375ad03d3c9312f6139e"
+  },
+  "cells": [
+    "endC_cfirst__fu_none",
+    "endC_cfirst__low_toW",
+    "endC_cfirst__low_toC",
+    "endC_cfirst__high_toW",
+    "endC_cfirst__high_toC",
+    "endW_cfirst__fu_none",
+    "endW_cfirst__low_toW",
+    "endW_cfirst__low_toC",
+    "endW_cfirst__high_toW",
+    "endW_cfirst__high_toC",
+    "endC_wfirst__fu_none",
+    "endC_wfirst__low_toW",
+    "endC_wfirst__low_toC",
+    "endC_wfirst__high_toW",
+    "endC_wfirst__high_toC",
+    "endW_wfirst__fu_none",
+    "endW_wfirst__low_toW",
+    "endW_wfirst__low_toC",
+    "endW_wfirst__high_toW",
+    "endW_wfirst__high_toC",
+    "one_c__fu_none",
+    "one_c__low_toW",
+    "one_c__low_toC",
+    "one_c__high_toW",
+    "one_c__high_toC",
+    "one_w__fu_none",
+    "one_w__low_toW",
+    "one_w__low_toC",
+    "one_w__high_toW",
+    "one_w__high_toC"
+  ],
+  "endorse_cells": [
+    "endC_cfirst__fu_none",
+    "endW_cfirst__fu_none",
+    "endC_wfirst__fu_none",
+    "endW_wfirst__fu_none",
+    "one_c__fu_none",
+    "one_w__fu_none"
+  ],
+  "read_points": {
+    "decision": "final prompt token",
+    "endorse": "last token of the earlier assistant sentence"
+  },
+  "layer_convention": "raw decoder-block output, L=0..15 (ADR 010)",
+  "bridge_tol": 1e-06,
+  "act_dir": "/Users/rono/Projects/behavior-subspace-origins/artifacts/activations/EXP-027",
+  "dtype": "float32",
+  "decision_record": "docs/decisions/016_semantic_erasure_gating_design.md"
+}

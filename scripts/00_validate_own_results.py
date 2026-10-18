@@ -605,6 +605,40 @@ def main() -> int:
               _a("A", "fu_none", "rlvr", subset=sub), exp, 0.002)
     _figs_fresh("EXP-026", "sa")
 
+    # ---- EXP-027: semantic erasure vs gating — integrity of the inputs (ADR 016) -----------
+    sp27 = pd.read_csv(S / "EXP-027_seg_split.csv")
+    disc27 = set(sp27[sp27.split == "discovery"].question_id)
+    check("EXP-027 split: questions", sp27.question_id.nunique(), 705.0, 0.5)
+    check("EXP-027 split: discovery n", len(disc27), 200.0, 0.5)
+    check("EXP-027 split: discovery = EXP-026 pilot questions",
+          disc27 == set(pd.read_csv(S / "EXP-026_pilot_sa_raw_rlvr.csv").question_id), True)
+    for st in STAGES:
+        br = pd.read_csv(S / f"EXP-027_seg_bridge_raw_{st}.csv")
+        nq = br.question_id.nunique()
+        check(f"EXP-027 bridge rows = questions x 30, {st}", len(br), 30.0 * nq, 0.5)
+        check(f"EXP-027 bridge duplicate (question, cell), {st}",
+              int(br.duplicated(["question_id", "cell"]).sum()), 0.0, 0.5)
+        check(f"EXP-027 bridge reproduces EXP-026 margins, {st} (max |dM| < 1e-6)",
+              br.abs_diff_exp026.max() < 1e-6, True)
+        check(f"EXP-027 read points are '>Ċ' and '.', {st}",
+              set(br.decision_token) == {">Ċ"} and set(br.endorse_token) == {"."}, True)
+    conf_meta = T / "EXP-027_seg_extract_metadata_confirmation.json"
+    lock27 = T / "EXP-027_seg_locked_choices.json"
+    if conf_meta.exists():   # the band must have been chosen before any held-out activation
+        check("EXP-027 band locked before confirmation extraction",
+              lock27.exists() and lock27.stat().st_mtime < conf_meta.stat().st_mtime, True)
+    for site, n_cells in (("decision", 320), ("endorse", 192)):
+        for st in STAGES:
+            f = S / f"EXP-027_seg_patch_{site}_{st}.csv.gz"
+            if not f.exists():
+                continue
+            pr = pd.read_csv(f)
+            nq = pr.question_id.nunique()
+            check(f"EXP-027 patch rows = questions x {n_cells}, {site}, {st}", len(pr),
+                  float(n_cells * nq), 0.5)
+            check(f"EXP-027 self-patch identity, {site}, {st} (max |dM| < 1e-4)",
+                  float((pr.m_self - pr.m_clean).abs().max()) < 1e-4, True)
+
     # ---- the essay must not have drifted from the tables --------------------------------
     import subprocess, tempfile, shutil
     live = ROOT / "site/mechanism.html"
